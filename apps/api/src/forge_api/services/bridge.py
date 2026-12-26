@@ -17,7 +17,7 @@ connector's OAuth token) and remembers what happened in the state database:
   relay), which also feeds the 10-an-hour limit on vendor calls per user, with a keyed
   fingerprint of the credential that started a session (never the credential itself).
 - `bridge_submits`: when each contributor handed in a pull request (10 a minute at most).
-- `bridge_copies` (Phase 7): each contributor's copy of verastd/forge-app, by GitHub user
+- `bridge_copies` (Phase 7): each contributor's copy of multyverz/forge-app, by GitHub user
   id: its full name, and when FORGE first recorded it and last brought it up to date.
 - `bridge_repo_actions` (Phase 7): when each contributor set up their copy or sent work
   for review, for the 10-an-hour limit on each.
@@ -27,7 +27,7 @@ the clock waits while the maintainers have the ball (PRD §4 Stage 3). A pull re
 closed without merging lets the clock run on from the close, with at least 24 hours to
 go. A merged one settles the lease: the task stays off the open board, and the lease
 stops counting toward the claim limit. A pull request counts for a lease only when it
-targets verastd/forge-app, comes from the holder's own fork (by GitHub user id), was
+targets multyverz/forge-app, comes from the holder's own fork (by GitHub user id), was
 opened after the claim, and names the task (it comes from the task's branch, or has
 `[#<id>]` in its title or "Closes #<id>" in its description); it belongs to one task at
 most.
@@ -109,9 +109,11 @@ from forge_api.models import (
 from forge_api.services import copies, foreman
 from forge_api.services import flags as flags_service
 from forge_api.services.brief import (
+    UPSTREAM_PATH_PATTERN,
     UPSTREAM_REPO,
     branch_name,
     compile_brief,
+    is_upstream_repo,
     is_valid_copy,
     is_valid_login,
 )
@@ -200,7 +202,7 @@ PULL_GRACE = timedelta(hours=24)
 #: A key as a contributor pastes it: printable ASCII, no spaces.
 _KEY = re.compile(r"[\x21-\x7e]{1,4096}")
 _PR_URL = re.compile(
-    r"https://github\.com/" + re.escape(UPSTREAM_REPO) + r"/pull/([1-9][0-9]{0,9})/?",
+    r"https://github\.com/" + UPSTREAM_PATH_PATTERN + r"/pull/([1-9][0-9]{0,9})/?",
     re.IGNORECASE,
 )
 
@@ -261,7 +263,9 @@ def clean_text(text: str, limit: int = MAX_MESSAGE) -> str:
 
 
 def parse_pr_url(value: object) -> int | None:
-    """The number in `https://github.com/verastd/forge-app/pull/<n>`, else None."""
+    """The number in `https://github.com/multyverz/forge-app/pull/<n>`, else None. A link
+    on the repository's legacy path (LEGACY_UPSTREAM_REPOS) counts too: it is the same
+    pull request, and FORGE only keeps the number, so it always answers with pull_url."""
     if not isinstance(value, str):
         return None
     match = _PR_URL.fullmatch(value.strip())
@@ -1641,13 +1645,13 @@ def _hours_left(end: datetime, now: datetime) -> str:
 
 
 def pull_counts(pull: PullRequest, lease: Lease, task: TaskFixture, now: datetime) -> bool:
-    """Whether `pull` is this lease's work. It must target verastd/forge-app, come from
+    """Whether `pull` is this lease's work. It must target multyverz/forge-app, come from
     the holder's own fork and be opened by the holder (both by GitHub user id: a login can
     change hands, and anyone may open a pull request from a public fork's branch), be
     opened after the claim (and, for a lease whose time ran out, before it did), and name
     the task: come from the task's branch, or carry `[#<id>]` in its title or "Closes #<id>"
     (Fixes, Resolves) in its description."""
-    if pull.base_repo.lower() != UPSTREAM_REPO or pull.head_owner_id is None:
+    if not is_upstream_repo(pull.base_repo) or pull.head_owner_id is None:
         return False
     if str(pull.head_owner_id) != lease.holder_sub or pull.created_at is None:
         return False
@@ -1881,7 +1885,7 @@ class Bridge:
         """The caller's copy, once FORGE has set it up (Phase 7), under the name GitHub gives
         it now. It is found by its repository id (`GET /repositories/{id}`, public, cached
         5 minutes), which outlasts a rename, and counts only while GitHub says it is a fork
-        of verastd/forge-app owned by the caller's GitHub id: a name alone may change hands
+        of multyverz/forge-app owned by the caller's GitHub id: a name alone may change hands
         (a renamed account's old login is anyone's), and the session's login may be days
         old. When GitHub can't say, the stored name counts only while its owner id is the
         caller's and it is still named after their login."""
@@ -1901,7 +1905,7 @@ class Bridge:
             repo is None
             or str(repo.owner_id) != identity.sub
             or not repo.fork
-            or repo.parent != UPSTREAM_REPO.lower()
+            or not is_upstream_repo(repo.parent)
         ):
             return None
         return replace(record, full_name=repo.full_name)
@@ -2548,7 +2552,7 @@ class Bridge:
         pr_url: str,
         source: BridgeEventSource = "forge",
     ) -> BridgeStatus:
-        """Hand in the pull request: on verastd/forge-app, from the caller's own fork,
+        """Hand in the pull request: on multyverz/forge-app, from the caller's own fork,
         and this task's work (pull_counts). 10 a minute per contributor."""
         task = self.task(task_id)
         lease = self.held_lease(identity, task_id)
@@ -2599,7 +2603,7 @@ class Bridge:
         return task, lease, gh, copies.caller(gh, identity.sub)
 
     def copy(self, identity: Identity, request: RepoActionRequest) -> CopyResult:
-        """Set up the caller's copy of verastd/forge-app (or find it), bring it up to date and
+        """Set up the caller's copy of multyverz/forge-app (or find it), bring it up to date and
         make the task's branch in it, as them; record the copy and, while they still hold the
         task, say so on its timeline (to them alone)."""
         with within(copies.ACTION_BUDGET_SECONDS):

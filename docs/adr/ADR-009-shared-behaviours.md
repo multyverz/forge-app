@@ -15,7 +15,7 @@ in [`docs/tasks/`](../tasks/README.md).
 
 ## Context
 
-Catch and throw ([PR #44](https://github.com/verastd/forge-app/pull/44))
+Catch and throw ([PR #44](https://github.com/multyverz/forge-app/pull/44))
 are the lobby's first shared object. ADR-004 left shared state open: "LiveKit
 relays; it doesn't keep a model everyone agrees on. Objects people move
 together would need a small server, or a tool like Multisynq alongside for

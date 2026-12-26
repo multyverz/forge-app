@@ -1,5 +1,5 @@
 """FORGE's GitHub calls as the contributor (Phase 7 contract §3): set up "your copy" (their
-fork of verastd/forge-app, kept up to date, with the task's branch in it) and "Send for
+fork of multyverz/forge-app, kept up to date, with the task's branch in it) and "Send for
 review" (the pull request, opened as them, once FORGE has checked the diff).
 
 FORGE still never writes code: the agent does. These are the only GitHub calls FORGE makes
@@ -22,22 +22,22 @@ The rules every call here follows:
 - Only these endpoints:
 
     copy    GET  /user
-            POST /repos/verastd/forge-app/forks  {"default_branch_only": true}
+            POST /repos/multyverz/forge-app/forks  {"default_branch_only": true}
             GET  /repos/{copy}  (every 2 s for up to 15 s, while GitHub makes a new copy)
             POST /repos/{copy}/merge-upstream  {"branch": <the copy's default branch>}
-            GET  /repos/verastd/forge-app/git/ref/heads/main
+            GET  /repos/multyverz/forge-app/git/ref/heads/main
             GET  /repos/{copy}/git/ref/heads/{task branch}
             POST /repos/{copy}/git/refs  {"ref": "refs/heads/{task branch}", "sha": ...}
             (and when GitHub refuses upstream main's commit there,
             GET /repos/{copy}/git/ref/heads/{default branch} to start from that instead)
     review  GET  /user
-            GET  /repos/verastd/forge-app/compare/main...{owner}:{task branch}?per_page=1
+            GET  /repos/multyverz/forge-app/compare/main...{owner}:{task branch}?per_page=1
                  (its first page: the commit count and the changed files)
-            GET  /repos/verastd/forge-app/pulls?head={owner}:{task branch}&base=main&state=open
-            POST /repos/verastd/forge-app/pulls
+            GET  /repos/multyverz/forge-app/pulls?head={owner}:{task branch}&base=main&state=open
+            POST /repos/multyverz/forge-app/pulls
 
 - Before any write, the token's GitHub account must be the caller's (`403 wrong_account`),
-  and the copy must be that account's own fork whose parent is verastd/forge-app (`409
+  and the copy must be that account's own fork whose parent is multyverz/forge-app (`409
   copy_mismatch`; a fork of someone else's fork would sync with that third party).
 - Before FORGE opens a pull request it checks the diff against the rules on upstream main's
   `.github/forge-protocol.json` (read publicly, services/github_reads.py): no existing test
@@ -64,7 +64,12 @@ from urllib.parse import quote
 
 import httpx
 
-from forge_api.services.brief import UPSTREAM_REPO, is_valid_copy, is_valid_login
+from forge_api.services.brief import (
+    UPSTREAM_REPO,
+    is_upstream_repo,
+    is_valid_copy,
+    is_valid_login,
+)
 from forge_api.services.errors import ApiError
 from forge_api.services.github_reads import ProtocolRules, PullRequest, best_pull, parse_pull
 from forge_api.services.rail_adapters.base import (
@@ -122,7 +127,7 @@ _SHA = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 #: The commit upstream main was at for a comparison (its `base_commit`): 40 lowercase hex.
 _BASE_SHA = re.compile(r"[0-9a-f]{40}")
 #: The head commit a comparison was made at, from the end of its permalink
-#: (".../compare/verastd:<base sha>...<owner>:<head sha>").
+#: (".../compare/multyverz:<base sha>...<owner>:<head sha>").
 _COMPARED_HEAD = re.compile(r"\.\.\.(?:[A-Za-z0-9-]{1,39}:)?([0-9a-f]{40}|[0-9a-f]{64})$")
 
 #: How an action tells the time (its budget, the wait for a new copy) and waits. Tests
@@ -151,7 +156,7 @@ def github_failed(endpoint: str, status: int) -> ApiError:
 
 
 def copy_mismatch() -> ApiError:
-    """The repository GitHub named isn't the caller's own fork of verastd/forge-app."""
+    """The repository GitHub named isn't the caller's own fork of multyverz/forge-app."""
     return ApiError(409, {"error": "copy_mismatch"})
 
 
@@ -202,7 +207,7 @@ class CopySetup:
     #: False: the branch was already there, and was left alone.
     branch_created: bool
     #: False only when the branch was made from the copy's own main, because GitHub refused
-    #: verastd/forge-app's latest main there.
+    #: multyverz/forge-app's latest main there.
     branch_from_latest: bool
 
 
@@ -331,7 +336,8 @@ def _ref_path(full_name: str, branch: str) -> str:
 
 
 def _parent(repo: Mapping[str, Any]) -> str:
-    """The repository a fork was made from (lowercased): only verastd/forge-app will do, since
+    """The repository a fork was made from (lowercased): only multyverz/forge-app (or its
+    legacy name, verastd/forge-app, which a stale cache may still report) will do, since
     `merge-upstream` syncs with the parent, never with the root of the network."""
     parent = repo.get("parent")
     return str(parent.get("full_name", "")).lower() if isinstance(parent, dict) else ""
@@ -374,7 +380,7 @@ def caller(gh: AsContributor, caller_sub: str) -> GitHubUser:
 
 
 def fork(gh: AsContributor, user: GitHubUser) -> CopyRepo:
-    """`POST /repos/verastd/forge-app/forks`: the caller's copy. GitHub answers with the copy
+    """`POST /repos/multyverz/forge-app/forks`: the caller's copy. GitHub answers with the copy
     they already have when there is one, possibly under another name (forge-app-1)."""
     response = gh.send(
         "fork", "POST", f"/repos/{UPSTREAM_REPO}/forks", body={"default_branch_only": True}
@@ -387,13 +393,13 @@ def fork(gh: AsContributor, user: GitHubUser) -> CopyRepo:
 def wait_for_copy(gh: AsContributor, user: GitHubUser, full_name: str) -> CopyRepo:
     """`GET /repos/{copy}` until GitHub has made it (every 2 s, for at most 15 s and never past
     the action's budget; then `504 copy_not_ready`, and pressing again is safe). It must be a
-    fork whose parent is verastd/forge-app, owned by the caller (`409 copy_mismatch`)."""
+    fork whose parent is multyverz/forge-app, owned by the caller (`409 copy_mismatch`)."""
     deadline = min(clock() + POLL_LIMIT_SECONDS, gh.deadline)
     while True:
         response = gh.send("repo", "GET", f"/repos/{full_name}")
         if response.status == 200:
             repo = _object("repo", response)
-            if repo.get("fork") is not True or _parent(repo) != UPSTREAM_REPO.lower():
+            if repo.get("fork") is not True or not is_upstream_repo(_parent(repo)):
                 raise copy_mismatch()
             return _copy_repo("repo", repo, user)
         if response.status != 404:
@@ -500,7 +506,7 @@ def _changed_file(raw: object) -> ChangedFile | None:
 
 
 def compare(gh: AsContributor, owner: str, branch: str) -> Comparison | None:
-    """`GET /repos/verastd/forge-app/compare/main...{owner}:{branch}?per_page=1`: how many
+    """`GET /repos/multyverz/forge-app/compare/main...{owner}:{branch}?per_page=1`: how many
     commits the branch has that upstream main doesn't, and the files it changes (GitHub
     lists them on the first page only, up to 300). None when there is no such branch (404).
     An answer over 8 MiB is `409 too_large`."""
@@ -623,7 +629,7 @@ def check_diff(comparison: Comparison, rules: ProtocolRules) -> None:
 
 
 def open_pull(gh: AsContributor, user: GitHubUser, owner: str, branch: str) -> PullRequest | None:
-    """`GET /repos/verastd/forge-app/pulls?head={owner}:{branch}&base=main&state=open`: the
+    """`GET /repos/multyverz/forge-app/pulls?head={owner}:{branch}&base=main&state=open`: the
     caller's own open pull request from that branch into main, if there is one. Anyone may
     open a pull request from a public fork's branch, and GitHub allows one open pull request
     per branch and base: one another account opened is `409 head_taken`, never taken for the
@@ -646,7 +652,7 @@ def open_pull(gh: AsContributor, user: GitHubUser, owner: str, branch: str) -> P
         and pull.is_open
         and pull.head_ref == branch
         and pull.base_ref == BASE_BRANCH
-        and pull.base_repo.lower() == UPSTREAM_REPO
+        and is_upstream_repo(pull.base_repo)
     ]
     for pull in pulls:
         if pull.author_id != user.id or pull.head_owner_id != user.id:
@@ -655,7 +661,7 @@ def open_pull(gh: AsContributor, user: GitHubUser, owner: str, branch: str) -> P
 
 
 def create_pull(gh: AsContributor, owner: str, branch: str, title: str, body: str) -> PullRequest:
-    """`POST /repos/verastd/forge-app/pulls`: the pull request, opened as the caller, which
+    """`POST /repos/multyverz/forge-app/pulls`: the pull request, opened as the caller, which
     the maintainers may edit."""
     response = gh.send(
         "create_pull",

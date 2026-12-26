@@ -758,7 +758,7 @@ test.describe('what /api/bridge/copy\'s answer needs said (copiedState)', () => 
 
 test.describe('the pull request in /api/bridge/review\'s answer', () => {
   test('is its number when it has one that could be a pull request\'s', () => {
-    expect(reviewedPullRequest({ pullRequest: { number: 42, url: 'https://github.com/verastd/forge-app/pull/42' }, created: true })).toBe(42);
+    expect(reviewedPullRequest({ pullRequest: { number: 42, url: 'https://github.com/multyverz/forge-app/pull/42' }, created: true })).toBe(42);
     for (const body of [null, 'x', [], {}, { pullRequest: null }, { pullRequest: { number: '42' } }, { pullRequest: { number: 0 } }, { pullRequest: { number: 1.5 } }, { pullRequest: { number: 1e10 } }]) {
       expect(reviewedPullRequest(body), JSON.stringify(body)).toBeUndefined();
     }
@@ -956,20 +956,27 @@ test.describe('what the repo callback sends back, in plain words', () => {
     expect(COPY_READY_SENTENCE).toBe('Your copy is ready. Your agent can work in it now.');
   });
 
-  test('a ?review=sent is believed only when the status shows that pull request on verastd/forge-app', () => {
+  test('a ?review=sent is believed only when the status shows that pull request on multyverz/forge-app', () => {
     const at = (prUrl: string | undefined) => ({ prUrl });
-    expect(reviewSentBy(at('https://github.com/verastd/forge-app/pull/42'), 42)).toBe(true);
-    expect(reviewSentBy(at('https://github.com/verastd/forge-app/pull/42'), undefined)).toBe(true);
-    expect(reviewSentBy(at('https://github.com/verastd/forge-app/pull/43'), 42)).toBe(false);
+    expect(reviewSentBy(at('https://github.com/multyverz/forge-app/pull/42'), 42)).toBe(true);
+    expect(reviewSentBy(at('https://github.com/multyverz/forge-app/pull/42'), undefined)).toBe(true);
+    expect(reviewSentBy(at('https://github.com/multyverz/forge-app/pull/43'), 42)).toBe(false);
     expect(reviewSentBy(at('https://github.com/someone/forge-app/pull/42'), 42)).toBe(false);
-    expect(reviewSentBy(at('http://github.com/verastd/forge-app/pull/42'), 42)).toBe(false);
-    expect(reviewSentBy(at('https://github.com.evil.example/verastd/forge-app/pull/42'), 42)).toBe(false);
+    expect(reviewSentBy(at('http://github.com/multyverz/forge-app/pull/42'), 42)).toBe(false);
+    expect(reviewSentBy(at('https://github.com.evil.example/multyverz/forge-app/pull/42'), 42)).toBe(false);
     expect(reviewSentBy(at(undefined), 42)).toBe(false);
     expect(reviewSentBy(null, undefined)).toBe(false);
-    expect(upstreamPullRequest(at('https://github.com/verastd/forge-app/pull/7#discussion'))).toEqual({
-      url: 'https://github.com/verastd/forge-app/pull/7#discussion',
+    expect(upstreamPullRequest(at('https://github.com/multyverz/forge-app/pull/7#discussion'))).toEqual({
+      url: 'https://github.com/multyverz/forge-app/pull/7#discussion',
       number: 7,
     });
+    // The repository's path before it moved to multyverz is the same pull request.
+    expect(reviewSentBy(at('https://github.com/verastd/forge-app/pull/42'), 42)).toBe(true);
+    expect(upstreamPullRequest(at('https://github.com/verastd/forge-app/pull/8'))).toEqual({
+      url: 'https://github.com/verastd/forge-app/pull/8',
+      number: 8,
+    });
+    expect(reviewSentBy(at('https://github.com/verastd/forge/pull/42'), 42)).toBe(false);
   });
 });
 
@@ -979,7 +986,7 @@ test.describe('when "Send for review" is offered (reviewState)', () => {
     ({ stage: 'agent_working', events: [event({})], ...overrides }) as Parameters<typeof reviewState>[1];
   const pushed = event({ source: 'agent', kind: 'progress', stage: 'pushed' });
   const done = event({ source: 'agent', kind: 'progress', stage: 'done' });
-  const pr = 'https://github.com/verastd/forge-app/pull/42';
+  const pr = 'https://github.com/multyverz/forge-app/pull/42';
 
   test('waits for the status, so a stale "can send" never offers a second pull request', () => {
     expect(reviewState({ canSendForReview: true }, null, false)).toBe('waiting');
@@ -1011,7 +1018,7 @@ test.describe('when "Send for review" is offered (reviewState)', () => {
 });
 
 test.describe('the copy in the "Open my agent" links', () => {
-  const brief = compileBrief({ id: 1, title: 'T', civilianSummary: 'S', url: 'https://github.com/verastd/forge-app/issues/1' }, [], 'maya', 'maya/forge-app-1');
+  const brief = compileBrief({ id: 1, title: 'T', civilianSummary: 'S', url: 'https://github.com/multyverz/forge-app/issues/1' }, [], 'maya', 'maya/forge-app-1');
   const links = (copy: string | null | undefined, login: string | null = 'maya', long = false) =>
     Object.fromEntries(
       launchLinks({ taskId: 1, brief: long ? 'x'.repeat(8000) : brief, login, apiBase: 'https://api.forge.test', copy }).map((launch) => [

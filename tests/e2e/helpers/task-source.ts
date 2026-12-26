@@ -13,7 +13,7 @@ export const TASK_FIXTURES: readonly TaskFixture[] = [
     rewardClass: 'R2',
     tierFloor: 'T1',
     status: 'open',
-    url: 'https://github.com/verastd/forge-app/issues/48',
+    url: 'https://github.com/multyverz/forge-app/issues/48',
     labels: ['agent-ready', 'status:open', 'size:S', 'tier-floor:T1', 'bounty:R2'],
     acceptanceCriteria: [
       'Every action kind the lobby sends (wave, ball, throw, catch) is an intent of exactly one BEHAVIORS entry, validateBehaviors passes, and each entry\'s intentsPerSecond equals MAX_ACTIONS_PER_SECOND',
@@ -30,7 +30,7 @@ export const TASK_FIXTURES: readonly TaskFixture[] = [
     rewardClass: 'R1',
     tierFloor: 'T0',
     status: 'open',
-    url: 'https://github.com/verastd/forge-app/issues/49',
+    url: 'https://github.com/multyverz/forge-app/issues/49',
     labels: ['agent-ready', 'status:open', 'size:S', 'tier-floor:T0', 'bounty:R1'],
     acceptanceCriteria: [
       'PlayControls renders each state\'s copy from the catalog entry, shows a spinner while requested, and replaces it within confirmWithinMs',
@@ -47,7 +47,7 @@ export const TASK_FIXTURES: readonly TaskFixture[] = [
     rewardClass: 'R3',
     tierFloor: 'T1',
     status: 'open',
-    url: 'https://github.com/verastd/forge-app/issues/50',
+    url: 'https://github.com/multyverz/forge-app/issues/50',
     labels: ['agent-ready', 'status:open', 'size:M', 'tier-floor:T1', 'bounty:R3'],
     acceptanceCriteria: [
       'tools/lobby-swarm/swarm.mjs joins N scripted members sending real position packets and actions at the real send policy, and exits non-zero on any failed join',
@@ -64,7 +64,7 @@ export const TASK_FIXTURES: readonly TaskFixture[] = [
     rewardClass: 'R3',
     tierFloor: 'T2',
     status: 'open',
-    url: 'https://github.com/verastd/forge-app/issues/51',
+    url: 'https://github.com/multyverz/forge-app/issues/51',
     labels: ['agent-ready', 'status:open', 'size:M', 'tier-floor:T2', 'bounty:R3'],
     acceptanceCriteria: [
       'apps/world starts with pnpm --filter @forge/world start, joins LOBBY_ROOM as identity world, publishes nothing until a world-authority entity exists, and exits non-zero in one line without its settings',
@@ -81,7 +81,7 @@ export const TASK_FIXTURES: readonly TaskFixture[] = [
     rewardClass: 'R3',
     tierFloor: 'T2',
     status: 'open',
-    url: 'https://github.com/verastd/forge-app/issues/52',
+    url: 'https://github.com/multyverz/forge-app/issues/52',
     labels: ['agent-ready', 'status:open', 'size:M', 'tier-floor:T2', 'bounty:R3'],
     acceptanceCriteria: [
       'The world publishes obj frames on data tracks named obj:<cell> via cellOf, one per changed entity per tick, each under 1200 bytes',

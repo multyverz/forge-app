@@ -71,7 +71,7 @@ def test_an_open_pull_request_wins_then_merged_then_closed(
     ticker.now += 61
     found = reads.find_pull(LOGIN, BRANCH)
     assert found is not None and found.number == 6 and found.is_open
-    assert found.url == "https://github.com/verastd/forge-app/pull/6"
+    assert found.url == "https://github.com/multyverz/forge-app/pull/6"
     assert found.head_owner == LOGIN
     query = github.requests[-1].url.params
     assert (query["head"], query["state"]) == (f"{LOGIN}:{BRANCH}", "all")
@@ -295,7 +295,7 @@ def test_check_state() -> None:
 def test_failure_notes_name_only_the_failures() -> None:
     pull = PullRequest(
         12,
-        "https://github.com/verastd/forge-app/pull/12",
+        "https://github.com/multyverz/forge-app/pull/12",
         "open",
         False,
         "c" * 40,
@@ -318,7 +318,7 @@ def test_failure_notes_name_only_the_failures() -> None:
     notes = failure_notes(pull, runs, BRANCH)
     lines = notes.splitlines()
     assert lines[0] == (
-        "These checks failed on pull request #12 (https://github.com/verastd/forge-app/pull/12), "
+        "These checks failed on pull request #12 (https://github.com/multyverz/forge-app/pull/12), "
         "commit ccccccc:"
     )
     assert lines[1] == "- test: failure. 2 failed (https://ci.example/t)"
@@ -340,6 +340,19 @@ def test_fork_status(github: FakeGitHub, reads: GitHubReads, ticker: Ticker) -> 
     assert reads.fork("copycat").exists is False
     github.repos["plain/forge-app"] = {"fork": False}
     assert reads.fork("plain").exists is False
+
+
+def test_a_fork_github_still_reports_under_the_legacy_parent_counts(
+    github: FakeGitHub, reads: GitHubReads
+) -> None:
+    """The repository moved from verastd/forge-app to multyverz/forge-app: GitHub now names
+    the parent by its new path, and a cache from before the move may still name the old."""
+    github.add_fork("early-bird", parent="verastd/forge-app")
+    assert reads.fork("early-bird").exists is True
+    github.add_fork("today", parent="multyverz/forge-app")
+    assert reads.fork("today").exists is True
+    # Reads go to the canonical path; GitHub would redirect the old one, which is refused.
+    assert not any("/verastd/" in request.url.path for request in github.requests)
 
 
 def test_parse_pull_rejects_odd_shapes() -> None:
@@ -494,7 +507,7 @@ def test_a_pull_request_carries_what_matching_needs() -> None:
             "created_at": "2026-08-10T09:30:00Z",
             "closed_at": "2026-08-11T10:00:00Z",
             "merged_at": None,
-            "base": {"repo": {"full_name": "verastd/forge-app"}},
+            "base": {"repo": {"full_name": "multyverz/forge-app"}},
             "head": {
                 "sha": "a" * 40,
                 "ref": "x",
@@ -503,7 +516,7 @@ def test_a_pull_request_carries_what_matching_needs() -> None:
         }
     )
     assert pull is not None
-    assert (pull.base_repo, pull.head_owner_id, pull.refs) == ("verastd/forge-app", 1001, {1})
+    assert (pull.base_repo, pull.head_owner_id, pull.refs) == ("multyverz/forge-app", 1001, {1})
     assert pull.created_at == datetime(2026, 8, 10, 9, 30, tzinfo=UTC)
     assert pull.closed_at == datetime(2026, 8, 11, 10, 0, tzinfo=UTC)
     assert pull.merged is False and pull.merged_at is None

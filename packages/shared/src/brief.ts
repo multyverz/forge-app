@@ -10,8 +10,21 @@
  */
 
 /** The repository every contribution lands in. Forks keep its name: <login>/forge-app. */
-export const UPSTREAM_REPO = 'verastd/forge-app';
+export const UPSTREAM_REPO = 'multyverz/forge-app';
 const FORK_NAME = 'forge-app';
+/**
+ * Where the repository lived before it moved to the multyverz organization.
+ * Links pasted or stored earlier may still name it: FORGE accepts it on the way
+ * in and always answers with UPSTREAM_REPO. Never called (GitHub would redirect).
+ */
+export const LEGACY_UPSTREAM_REPOS: readonly string[] = ['verastd/forge-app'];
+/**
+ * A regex alternation (no anchors) matching the upstream's path or a legacy
+ * one, `owner/forge-app`, for building link patterns.
+ */
+export const UPSTREAM_PATH_PATTERN = `(?:${[UPSTREAM_REPO, ...LEGACY_UPSTREAM_REPOS]
+  .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  .join('|')})`;
 
 /** A GitHub login. No `m` flag, so `$` is the end of the string. */
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;

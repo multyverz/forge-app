@@ -74,7 +74,7 @@ class PollClock:
 @dataclass
 class FakeAsUser:
     """api.github.com as the contributor whose token a request carries: forks, refs, the
-    comparison and pull requests on verastd/forge-app."""
+    comparison and pull requests on multyverz/forge-app."""
 
     now: Callable[[], datetime]
     #: The reads stand-in's pull requests: a pull request opened here is seen there too.
@@ -143,8 +143,8 @@ class FakeAsUser:
             "fork": True,
             "owner": {"login": owner, "id": self.copy_owner_id or user_id},
             "default_branch": self.default_branch,
-            "parent": {"full_name": "verastd/forge-app"},
-            "source": {"full_name": "verastd/forge-app"},
+            "parent": {"full_name": "multyverz/forge-app"},
+            "source": {"full_name": "multyverz/forge-app"},
             **self.repo,
         }
 
@@ -153,13 +153,13 @@ class FakeAsUser:
         lowered = path.lower()
         if (method, path) == ("GET", "/user"):
             return "user"
-        if (method, path) == ("POST", "/repos/verastd/forge-app/forks"):
+        if (method, path) == ("POST", "/repos/multyverz/forge-app/forks"):
             return "fork"
-        if (method, path) == ("GET", "/repos/verastd/forge-app/git/ref/heads/main"):
+        if (method, path) == ("GET", "/repos/multyverz/forge-app/git/ref/heads/main"):
             return "upstream_ref"
-        if method == "GET" and path.startswith("/repos/verastd/forge-app/compare/main..."):
+        if method == "GET" and path.startswith("/repos/multyverz/forge-app/compare/main..."):
             return "compare"
-        if path == "/repos/verastd/forge-app/pulls":
+        if path == "/repos/multyverz/forge-app/pulls":
             return "list_pulls" if method == "GET" else "create_pull"
         if (method, lowered) == ("GET", copy_path):
             return "repo"
@@ -225,8 +225,8 @@ class FakeAsUser:
                 return json_response(404, {"message": "Not Found"})
             listed = self.files if ahead > 0 else []
             permalink = (
-                "https://github.com/verastd/forge-app/compare/"
-                f"verastd:{self.base}...{head.split(':', 1)[0]}:{self.head}"
+                "https://github.com/multyverz/forge-app/compare/"
+                f"multyverz:{self.base}...{head.split(':', 1)[0]}:{self.head}"
             )
             return json_response(
                 200,
@@ -266,7 +266,7 @@ class FakeAsUser:
         user = {"login": login, "id": user_id}
         return {
             "number": number,
-            "html_url": f"https://github.com/verastd/forge-app/pull/{number}",
+            "html_url": f"https://github.com/multyverz/forge-app/pull/{number}",
             "state": "open",
             "title": title,
             "body": body,
@@ -275,7 +275,7 @@ class FakeAsUser:
             "closed_at": None,
             "merged": False,
             "merged_at": None,
-            "base": {"ref": "main", "repo": {"full_name": "verastd/forge-app"}},
+            "base": {"ref": "main", "repo": {"full_name": "multyverz/forge-app"}},
             "head": {
                 "ref": branch,
                 "sha": self.head,
@@ -361,17 +361,17 @@ def record_copy(
         "full_name": current,
         "owner": {"login": current.split("/", 1)[0], "id": github_id},
         "fork": True,
-        "parent": {"full_name": "verastd/forge-app"},
+        "parent": {"full_name": "multyverz/forge-app"},
     }
     return repo_id
 
 
 COPY_CALLS = [
     ("GET", "/user"),
-    ("POST", "/repos/verastd/forge-app/forks"),
+    ("POST", "/repos/multyverz/forge-app/forks"),
     ("GET", "/repos/octo-contributor/forge-app"),
     ("POST", "/repos/octo-contributor/forge-app/merge-upstream"),
-    ("GET", "/repos/verastd/forge-app/git/ref/heads/main"),
+    ("GET", "/repos/multyverz/forge-app/git/ref/heads/main"),
     ("GET", f"/repos/octo-contributor/forge-app/git/ref/heads/{CSV_BRANCH}"),
     ("POST", "/repos/octo-contributor/forge-app/git/refs"),
 ]
@@ -466,7 +466,7 @@ def test_a_copy_under_another_name_is_the_one_used(
     detail = client.get(f"/api/bridge/tasks/{CSV_TASK}", headers=user_headers).json()
     assert detail["copy"]["fullName"] == "octo-contributor/forge-app-1"
     assert (
-        "- Work in your copy, octo-contributor/forge-app-1 (a fork of verastd/forge-app), "
+        "- Work in your copy, octo-contributor/forge-app-1 (a fork of multyverz/forge-app), "
         "on the branch" in detail["brief"]
     )
 
@@ -583,13 +583,39 @@ def test_a_repository_that_isnt_the_callers_fork_of_forge_app_is_copy_mismatch(
 def test_a_fork_of_someone_elses_fork_is_copy_mismatch_before_any_write(
     client: TestClient, env: Env, user_headers: dict[str, str]
 ) -> None:
-    """Its network's root is verastd/forge-app, but merge-upstream would sync it with the
+    """Its network's root is multyverz/forge-app, but merge-upstream would sync it with the
     third party's fork in between."""
     claim(client, user_headers)
     env.github.repo = {"parent": {"full_name": "someone/forge-app"}}
     response = post(client, "copy", user_headers)
     assert (response.status_code, response.json()) == (409, {"error": "copy_mismatch"})
     assert ("POST", "/repos/octo-contributor/forge-app/merge-upstream") not in env.github.calls()
+
+
+def test_a_copy_github_reports_under_the_legacy_parent_is_still_the_copy(
+    client: TestClient, env: Env, user_headers: dict[str, str]
+) -> None:
+    """A stale cache may still name the parent verastd/forge-app, the repository's path
+    before it moved to multyverz: the same repository, so the copy is set up as usual."""
+    claim(client, user_headers)
+    env.github.repo = {
+        "parent": {"full_name": "verastd/forge-app"},
+        "source": {"full_name": "verastd/forge-app"},
+    }
+    response = post(client, "copy", user_headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["fullName"] == COPY
+    assert env.github.calls() == COPY_CALLS
+
+
+def test_a_recorded_copy_github_reports_under_the_legacy_parent_still_counts(
+    client: TestClient, env: Env, user_headers: dict[str, str]
+) -> None:
+    claim(client, user_headers)
+    repo_id = record_copy(env)
+    env.bridge.github.repositories[repo_id]["parent"] = {"full_name": "verastd/forge-app"}
+    detail = client.get(f"/api/bridge/tasks/{CSV_TASK}", headers=user_headers).json()
+    assert detail["copy"]["fullName"] == COPY
 
 
 def test_a_fork_github_says_is_someone_elses_is_copy_mismatch(
@@ -876,9 +902,9 @@ def test_without_the_assertion_it_is_401(client: TestClient, env: Env, action: s
 
 REVIEW_CALLS = [
     ("GET", "/user"),
-    ("GET", f"/repos/verastd/forge-app/compare/main...octo-contributor:{CSV_BRANCH}"),
-    ("GET", "/repos/verastd/forge-app/pulls"),
-    ("POST", "/repos/verastd/forge-app/pulls"),
+    ("GET", f"/repos/multyverz/forge-app/compare/main...octo-contributor:{CSV_BRANCH}"),
+    ("GET", "/repos/multyverz/forge-app/pulls"),
+    ("POST", "/repos/multyverz/forge-app/pulls"),
 ]
 
 
@@ -891,7 +917,7 @@ def test_send_for_review_opens_the_pull_request_as_the_contributor(
     response = post(client, "review", user_headers)
     assert response.status_code == 201, response.text
     assert response.json() == {
-        "pullRequest": {"number": 101, "url": "https://github.com/verastd/forge-app/pull/101"},
+        "pullRequest": {"number": 101, "url": "https://github.com/multyverz/forge-app/pull/101"},
         "created": True,
     }
     assert env.github.calls() == REVIEW_CALLS
@@ -945,7 +971,7 @@ def test_send_for_review_opens_the_pull_request_as_the_contributor(
     assert compared == {"per_page": ["1"]}
     # The rules were read publicly from upstream main, never with the contributor's token.
     (rules_read,) = [r for r in env.bridge.github.requests if "/contents/" in r.url.path]
-    assert rules_read.url.path == "/repos/verastd/forge-app/contents/.github/forge-protocol.json"
+    assert rules_read.url.path == "/repos/multyverz/forge-app/contents/.github/forge-protocol.json"
     assert rules_read.url.params["ref"] == UPSTREAM_SHA  # main as this diff saw it
     assert "Authorization" not in rules_read.headers
     # Recorded for the claim like any pull request: the stage follows it.
@@ -953,7 +979,7 @@ def test_send_for_review_opens_the_pull_request_as_the_contributor(
     assert lease is not None and lease.pr_number == 101 and lease.pull_open
     status = client.get(f"/api/bridge/status/{CSV_TASK}", headers=user_headers).json()
     assert status["stage"] == "in_checks"
-    assert status["prUrl"] == "https://github.com/verastd/forge-app/pull/101"
+    assert status["prUrl"] == "https://github.com/multyverz/forge-app/pull/101"
     sent_events = [event for event in status["events"] if event["kind"] == "review_sent"]
     assert [(event["source"], event["message"]) for event in sent_events] == [
         ("forge", "Sent for review: pull request #101.")
@@ -973,7 +999,7 @@ def test_a_pull_request_already_open_from_the_branch_is_returned_not_opened_agai
     response = post(client, "review", user_headers)
     assert response.status_code == 200, response.text
     assert response.json() == {
-        "pullRequest": {"number": 55, "url": "https://github.com/verastd/forge-app/pull/55"},
+        "pullRequest": {"number": 55, "url": "https://github.com/multyverz/forge-app/pull/55"},
         "created": False,
     }
     assert env.github.calls() == REVIEW_CALLS[:3]
@@ -1115,7 +1141,7 @@ def test_pull_request_answers_that_cant_be_read(
             return json_response(200, {"id": 1001, "login": "octo-contributor"})
         if "/compare/" in request.url.path:
             changed = [{"filename": "src/a.ts", "status": "modified"}]
-            link = f"https://github.com/verastd/forge-app/compare/a...octo-contributor:{HEAD_SHA}"
+            link = f"https://github.com/multyverz/forge-app/compare/a...octo-contributor:{HEAD_SHA}"
             return json_response(
                 200,
                 {
@@ -1243,7 +1269,7 @@ def test_the_comparison_is_read_once_a_minute(
     compares = [r for r in env.bridge.github.requests if "/compare/" in r.url.path]
     assert len(compares) == 1
     assert compares[0].url.path == (
-        f"/repos/verastd/forge-app/compare/main...octo-contributor:{CSV_BRANCH}"
+        f"/repos/multyverz/forge-app/compare/main...octo-contributor:{CSV_BRANCH}"
     )
     # Only the count is needed: the second page carries it without the file list.
     assert parse_qs(urlsplit(str(compares[0].url)).query) == {"per_page": ["1"], "page": ["2"]}
@@ -1291,7 +1317,7 @@ def test_nobody_else_sees_a_copy_or_send_for_review(
         assert "octo-contributor/forge-app" not in detail["brief"]
     # Their own copy is in their own brief: it is theirs to know.
     assert (
-        "other-dev/forge-app (a fork of verastd/forge-app), on the branch"
+        "other-dev/forge-app (a fork of multyverz/forge-app), on the branch"
         in client.get(url, headers=other_headers).json()["brief"]
     )
     # After the holder lets it go, the copy stays theirs but the task page drops it.
@@ -1305,7 +1331,7 @@ def test_prompt_url_takes_the_copy_only_when_it_is_the_logins(client: TestClient
         url, params={"login": "octo-contributor", "copy": "Octo-Contributor/forge-app-1"}
     )
     assert (
-        "- Work in your copy, Octo-Contributor/forge-app-1 (a fork of verastd/forge-app), "
+        "- Work in your copy, Octo-Contributor/forge-app-1 (a fork of multyverz/forge-app), "
         "on the branch" in own.text
     )
     for params in (
@@ -1333,11 +1359,11 @@ def test_start_rails_and_the_connector_name_the_copy(
     sent = env.bridge.vendor.requests[-1]
     assert sent.url.path == "/agents/repos/octo-contributor/forge-app-1/tasks"
     assert (
-        "- Work in your copy, octo-contributor/forge-app-1 (a fork of verastd/forge-app)"
+        "- Work in your copy, octo-contributor/forge-app-1 (a fork of multyverz/forge-app)"
         in json.loads(sent.content)["prompt"]
     )
     assert (
-        "- Work in your copy, octo-contributor/forge-app-1 (a fork of verastd/forge-app)"
+        "- Work in your copy, octo-contributor/forge-app-1 (a fork of multyverz/forge-app)"
         in response.json()["brief"]
     )
 
@@ -1401,12 +1427,12 @@ def test_the_connector_names_the_copy_once_forge_knows_it(env: Env) -> None:
         "Your fork: octo-contributor/forge-app-1 (https://github.com/octo-contributor/" in got.text
     )
     assert (
-        "- Work in your copy, octo-contributor/forge-app-1 (a fork of verastd/forge-app)"
+        "- Work in your copy, octo-contributor/forge-app-1 (a fork of multyverz/forge-app)"
         in got.structured["brief"]
     )
     (message,) = PROMPTS[0].render(ctx, {"task_id": "1"})
     assert (
-        "- Work in your copy, octo-contributor/forge-app-1 (a fork of verastd/forge-app)"
+        "- Work in your copy, octo-contributor/forge-app-1 (a fork of multyverz/forge-app)"
         in message["content"]["text"]
     )
     # Someone without a copy still gets <login>/forge-app.
@@ -2054,7 +2080,7 @@ def test_no_call_starts_once_the_40_seconds_are_spent(
     response = post(client, "copy", user_headers)
     assert response.json() == {"error": "github_failed", "status": 504}
     assert env.poll.now - start == 40.0
-    assert env.github.calls()[-1] == ("GET", "/repos/verastd/forge-app/git/ref/heads/main")
+    assert env.github.calls()[-1] == ("GET", "/repos/multyverz/forge-app/git/ref/heads/main")
 
 
 def test_the_wait_for_a_new_copy_never_outlasts_the_action(
@@ -2080,7 +2106,7 @@ def squatter_pull(env: Env, number: int = 77, base: str = "main") -> None:
         0,
         {
             "number": number,
-            "html_url": f"https://github.com/verastd/forge-app/pull/{number}",
+            "html_url": f"https://github.com/multyverz/forge-app/pull/{number}",
             "state": "open",
             "title": "[#1] totally legit",
             "body": "Closes #1\n- [x] I did not modify\nAI-assistance disclosure",
@@ -2089,7 +2115,7 @@ def squatter_pull(env: Env, number: int = 77, base: str = "main") -> None:
             "closed_at": None,
             "merged": False,
             "merged_at": None,
-            "base": {"ref": base, "repo": {"full_name": "verastd/forge-app"}},
+            "base": {"ref": base, "repo": {"full_name": "multyverz/forge-app"}},
             "head": {
                 "ref": CSV_BRANCH,
                 "sha": "c" * 40,
@@ -2144,7 +2170,7 @@ def test_m1_status_and_hand_in_never_take_someone_elses_pull_request_for_the_hol
     assert lease is not None and lease.pr_number is None
     handed = client.post(
         f"/api/bridge/submit/{CSV_TASK}",
-        json={"prUrl": "https://github.com/verastd/forge-app/pull/77"},
+        json={"prUrl": "https://github.com/multyverz/forge-app/pull/77"},
         headers=user_headers,
     )
     assert (handed.status_code, handed.json()) == (
@@ -2412,7 +2438,7 @@ def test_a_claim_with_an_open_pull_request_gets_it_back_not_a_second_one(
     assert (response.status_code, response.json()) == (
         200,
         {
-            "pullRequest": {"number": 55, "url": "https://github.com/verastd/forge-app/pull/55"},
+            "pullRequest": {"number": 55, "url": "https://github.com/multyverz/forge-app/pull/55"},
             "created": False,
         },
     )
@@ -2430,7 +2456,7 @@ def test_a_claim_that_ends_while_github_answers_opens_nothing(
     original = env.github.handler
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.method == "GET" and request.url.path == "/repos/verastd/forge-app/pulls":
+        if request.method == "GET" and request.url.path == "/repos/multyverz/forge-app/pulls":
             lease = env.bridge.store.latest(CSV_TASK)
             assert lease is not None
             env.bridge.store.release(lease, "octo-contributor")  # let go meanwhile
@@ -2444,7 +2470,7 @@ def test_a_claim_that_ends_while_github_answers_opens_nothing(
         409,
         {"error": "not_claimed", "taskId": CSV_TASK},
     )
-    assert ("POST", "/repos/verastd/forge-app/pulls") not in env.github.calls()
+    assert ("POST", "/repos/multyverz/forge-app/pulls") not in env.github.calls()
     assert not any(event["kind"] == "review_sent" for event in events(client, user_headers))
 
 
@@ -2594,14 +2620,14 @@ def test_the_brief_names_the_fork_for_the_agent_and_says_copy_otherwise() -> Non
     from forge_api.services.brief import compile_brief
 
     with_copy = compile_brief(task, [], "maya", "maya/forge-app-1")
-    assert with_copy.count("fork") == 1  # "(a fork of verastd/forge-app)"
-    assert "- Work in your copy, maya/forge-app-1 (a fork of verastd/forge-app), on" in with_copy
+    assert with_copy.count("fork") == 1  # "(a fork of multyverz/forge-app)"
+    assert "- Work in your copy, maya/forge-app-1 (a fork of multyverz/forge-app), on" in with_copy
     without = compile_brief(task, [], "maya")
-    assert "- Work in your copy, maya/forge-app (a fork of verastd/forge-app), on" in without
+    assert "- Work in your copy, maya/forge-app (a fork of multyverz/forge-app), on" in without
     assert "- No copy yet? Ask the person to press Get started" in without
     # Beyond naming it once, only the agent's own option to fork names it.
     assert without.count("fork") == 3
-    assert "If you can fork repositories, you may fork verastd/forge-app yourself." in without
+    assert "If you can fork repositories, you may fork multyverz/forge-app yourself." in without
 
 
 def test_ready_work_points_the_holder_with_a_copy_at_send_for_review(
@@ -2699,8 +2725,8 @@ def test_a_comparison_without_its_base_commit_is_checks_unavailable(
         answer: dict[str, Any] = {
             "ahead_by": 1,
             "files": [{"filename": "src/a.ts", "status": "modified"}],
-            "permalink_url": "https://github.com/verastd/forge-app/compare/"
-            f"verastd:{UPSTREAM_SHA}...octo-contributor:{HEAD_SHA}",
+            "permalink_url": "https://github.com/multyverz/forge-app/compare/"
+            f"multyverz:{UPSTREAM_SHA}...octo-contributor:{HEAD_SHA}",
         }
         if base is not None:
             answer["base_commit"] = base
@@ -2713,6 +2739,6 @@ def test_a_comparison_without_its_base_commit_is_checks_unavailable(
     assert (response.status_code, response.json()) == (503, {"error": "checks_unavailable"})
     assert [r.url.path for r in seen] == [
         "/user",
-        f"/repos/verastd/forge-app/compare/main...octo-contributor:{CSV_BRANCH}",
+        f"/repos/multyverz/forge-app/compare/main...octo-contributor:{CSV_BRANCH}",
     ]  # nothing listed, nothing opened
     assert not any("/contents/" in r.url.path for r in env.bridge.github.requests)

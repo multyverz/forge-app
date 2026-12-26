@@ -106,7 +106,7 @@ def test_files_a_new_issue_with_the_task_spec_and_labels(token_env: Mapping[str,
     }
     assert [dict(c.body or {})["name"] for c in labels] == issue_writer.issue_labels(draft())
     body = dict(created.body or {})
-    assert created.url.endswith("/repos/verastd/forge-app/issues")
+    assert created.url.endswith("/repos/multyverz/forge-app/issues")
     assert body["title"] == "Dark mode for the Data app"
     assert body["labels"] == issue_writer.issue_labels(draft())
     text = body["body"]

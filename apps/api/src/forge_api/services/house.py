@@ -101,6 +101,7 @@ from forge_api.models import (
 from forge_api.services import flags as flags_service
 from forge_api.services import proposals as proposals_service
 from forge_api.services.bridge import iso
+from forge_api.services.brief import UPSTREAM_REPO
 from forge_api.services.errors import ApiError
 from forge_api.services.members import current_time, from_db, to_db
 from forge_api.services.state import StateDB, get_state_db, register_schema
@@ -866,7 +867,7 @@ def system_prompt(protected: Sequence[str]) -> str:
     """The system prompt both calls send: the same bytes on every call (no time, no
     proposal), so the API can serve it from the cache."""
     listed = "\n".join(f"- {path}" for path in protected)
-    return f"""You write task specs for FORGE, on the repository verastd/forge-app. FORGE's \
+    return f"""You write task specs for FORGE, on the repository {UPSTREAM_REPO}. FORGE's \
 members propose changes to the app and vote on them. When a proposal passes, you turn it \
 into a task spec for the coding agents that FORGE's contributors run: one task, finished \
 in one pull request. An admin checks every spec before it goes on the Contribute board.

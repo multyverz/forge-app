@@ -209,7 +209,7 @@ export const RailListSchema = z.object({
 export type RailList = z.infer<typeof RailListSchema>;
 
 /**
- * The contributor's copy of verastd/forge-app: the GitHub fork FORGE set up (or
+ * The contributor's copy of multyverz/forge-app: the GitHub fork FORGE set up (or
  * found) for them on "Get started" (Phase 7 contract §3). The page never calls
  * it a fork.
  */
@@ -232,7 +232,7 @@ export const TaskDetailSchema = z.object({
   copy: RepoCopySchema.optional(),
   /**
    * Holder only: true when the task's branch in their copy is ahead of
-   * verastd/forge-app main and no open (or merged) pull request is known for
+   * multyverz/forge-app main and no open (or merged) pull request is known for
    * the claim, so "Send for review" has something to send. Absent when FORGE
    * can't tell (no copy yet, GitHub unreachable) and for everyone else.
    */
@@ -242,7 +242,7 @@ export const TaskDetailSchema = z.object({
 });
 export type TaskDetail = z.infer<typeof TaskDetailSchema>;
 
-/** GET /api/bridge/me/fork: whether the caller has a fork of verastd/forge-app. */
+/** GET /api/bridge/me/fork: whether the caller has a fork of multyverz/forge-app. */
 export const ForkStatusSchema = z.object({
   exists: z.boolean(),
   url: z.string().optional(),
@@ -276,7 +276,7 @@ export const CopyResultSchema = z.object({
   branchCreated: z.boolean(),
   /**
    * False only when FORGE made the branch from the copy's own main because
-   * GitHub refused verastd/forge-app's latest main; true otherwise (including
+   * GitHub refused multyverz/forge-app's latest main; true otherwise (including
    * when the branch was already there).
    */
   branchFromLatest: z.boolean(),
@@ -286,7 +286,7 @@ export type CopyResult = z.infer<typeof CopyResultSchema>;
 /** An upstream pull request, by number and link. */
 export const PullRequestRefSchema = z.object({
   number: z.number().int(),
-  /** https://github.com/verastd/forge-app/pull/<number> */
+  /** https://github.com/multyverz/forge-app/pull/<number> */
   url: z.string(),
 });
 export type PullRequestRef = z.infer<typeof PullRequestRefSchema>;
@@ -498,7 +498,7 @@ export const FeedbackResponseSchema = z.object({
 export type FeedbackResponse = z.infer<typeof FeedbackResponseSchema>;
 
 export const SubmitRequestSchema = z.object({
-  /** https://github.com/verastd/forge-app/pull/<n> */
+  /** https://github.com/multyverz/forge-app/pull/<n> */
   prUrl: z.string(),
 });
 export type SubmitRequest = z.infer<typeof SubmitRequestSchema>;

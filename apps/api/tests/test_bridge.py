@@ -633,7 +633,7 @@ def test_a_fresh_claim_is_claimed_with_a_compare_link_for_the_holder(
     assert mine["leaseEndsAt"] == "2026-08-12T09:00:00Z"
     assert "for about 48 hours" in mine["detail"]
     assert mine["compareUrl"] == (
-        f"https://github.com/verastd/forge-app/compare/main...{USER.login}:{CSV_BRANCH}?expand=1"
+        f"https://github.com/multyverz/forge-app/compare/main...{USER.login}:{CSV_BRANCH}?expand=1"
     )
     assert "compareUrl" not in status(client)
 
@@ -675,7 +675,7 @@ def test_stages_follow_the_real_signals(
     env.clock.advance(61)  # past the 60 s cache
     no_checks = status(client, user_headers)
     assert no_checks["stage"] == "in_checks"
-    assert no_checks["prUrl"] == "https://github.com/verastd/forge-app/pull/12"
+    assert no_checks["prUrl"] == "https://github.com/multyverz/forge-app/pull/12"
     assert "compareUrl" not in no_checks
     assert "haven't started" in no_checks["detail"]
 
@@ -734,7 +734,7 @@ def test_a_pull_request_from_another_fork_is_ignored(
 ) -> None:
     claim(client, user_headers)
     env.github.add_pull(40, "someone-else", "task/1-whatever")
-    progress(env, "pr_opened", "Opened it", "https://github.com/verastd/forge-app/pull/40")
+    progress(env, "pr_opened", "Opened it", "https://github.com/multyverz/forge-app/pull/40")
     seen = status(client, user_headers)
     assert seen["stage"] == "ready_to_submit"
     assert "prUrl" not in seen
@@ -748,7 +748,7 @@ def test_a_reported_pull_request_from_the_holders_fork_counts(
     env.github.add_pull(
         41, USER.login, "cursor/some-other-name", sha="c" * 40, title="[#1] Polish the export"
     )
-    progress(env, "pr_opened", "Opened it", "https://github.com/verastd/forge-app/pull/41")
+    progress(env, "pr_opened", "Opened it", "https://github.com/multyverz/forge-app/pull/41")
     seen = status(client, user_headers)
     assert seen["stage"] == "in_checks"
     assert seen["prUrl"].endswith("/pull/41")
@@ -856,7 +856,7 @@ def test_check_results_follow_the_pull_request(
     env.clock.advance(61)
     failed = client.get(f"/api/bridge/checks/{CSV_TASK}").json()
     assert failed["state"] == "failed"
-    assert failed["prUrl"] == "https://github.com/verastd/forge-app/pull/7"
+    assert failed["prUrl"] == "https://github.com/multyverz/forge-app/pull/7"
     assert failed["headSha"] == sha
     assert [check["name"] for check in failed["checks"]] == ["deploy", "gauntlet / G2.3", "lint"]
     deploy = failed["checks"][0]
@@ -864,7 +864,7 @@ def test_check_results_follow_the_pull_request(
     assert deploy["summary"] == "deploy said — details for deploy"
     notes = failed["notes"]
     assert "- gauntlet / G2.3: failure. gauntlet / G2.3 said — details for gauntlet / G2.3" in notes
-    assert "https://github.com/verastd/forge-app/runs/1" in notes
+    assert "https://github.com/multyverz/forge-app/runs/1" in notes
     assert "lint" not in notes.split("\n", 1)[1].split("Fix the cause")[0]  # only failures
     assert CSV_BRANCH in notes
 
@@ -945,7 +945,7 @@ def test_progress_reports_are_capped_per_task(
 
 def test_small_helpers_and_providers(monkeypatch: pytest.MonkeyPatch) -> None:
     assert bridge_service.parse_pr_url(None) is None
-    assert bridge_service.parse_pr_url(" https://GitHub.com/verastd/forge-app/pull/5 ") == 5
+    assert bridge_service.parse_pr_url(" https://GitHub.com/multyverz/forge-app/pull/5 ") == 5
     monkeypatch.setattr(bridge_service, "_rail_client", None)
     made = bridge_service.get_rail_client()
     assert made is bridge_service.get_rail_client()
@@ -1061,30 +1061,89 @@ def test_submit_checks_the_pull_request_is_the_callers(
     for bad in (
         "https://github.com/someone/forge-app/pull/1",
         "not a url",
-        "https://github.com/verastd/forge-app/pull/0",
+        "https://github.com/multyverz/forge-app/pull/0",
     ):
         response = submit(bad)
         assert response.status_code == 400
         assert response.json() == {"error": "invalid_pr_url"}
-    missing = submit("https://github.com/verastd/forge-app/pull/77")
+    missing = submit("https://github.com/multyverz/forge-app/pull/77")
     assert missing.status_code == 404
     assert missing.json() == {"error": "pr_not_found", "prNumber": 77}
     env.github.add_pull(78, "someone-else", "task/1-x")
-    theirs = submit("https://github.com/verastd/forge-app/pull/78")
+    theirs = submit("https://github.com/multyverz/forge-app/pull/78")
     assert theirs.status_code == 403
     assert theirs.json() == {"error": "not_your_pr", "prNumber": 78}
 
     # Another branch, but the description links the task, as Foreman's gate reads it.
     env.github.add_pull(79, USER.login, "my-own-name", sha="f" * 40, body="Fixes #1")
-    ok = submit("https://github.com/verastd/forge-app/pull/79/")
+    ok = submit("https://github.com/multyverz/forge-app/pull/79/")
     assert ok.status_code == 200
     body = ok.json()
     assert body["stage"] == "in_checks"
-    assert body["prUrl"] == "https://github.com/verastd/forge-app/pull/79"
+    assert body["prUrl"] == "https://github.com/multyverz/forge-app/pull/79"
     assert body["events"][-1]["kind"] == "submitted"
     assert body["events"][-1]["source"] == "forge"
-    again = submit("https://github.com/verastd/forge-app/pull/79").json()
+    again = submit("https://github.com/multyverz/forge-app/pull/79").json()
     assert [event["kind"] for event in again["events"]].count("submitted") == 1
+
+
+def test_a_pull_request_link_on_the_legacy_path_is_accepted_and_answered_canonically(
+    client: TestClient, env: BridgeEnv, user_headers: dict[str, str]
+) -> None:
+    """Agents briefed before the move to multyverz still paste verastd/forge-app links: the
+    same pull request, so it counts, and FORGE answers with the canonical link."""
+    assert bridge_service.parse_pr_url("https://github.com/verastd/forge-app/pull/9") == 9
+    assert bridge_service.parse_pr_url("https://github.com/multyverz/forge-app/pull/9") == 9
+    assert bridge_service.parse_pr_url("https://github.com/verastd/forge/pull/9") is None
+    assert bridge_service.parse_pr_url("https://github.com/someone/forge-app/pull/9") is None
+    claim(client, user_headers)
+    env.github.add_pull(79, USER.login, CSV_BRANCH, sha="e" * 40)
+    response = client.post(
+        f"/api/bridge/submit/{CSV_TASK}",
+        json={"prUrl": "https://github.com/verastd/forge-app/pull/79"},
+        headers=user_headers,
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["stage"] == "in_checks"
+    assert body["prUrl"] == "https://github.com/multyverz/forge-app/pull/79"
+    status = client.get(f"/api/bridge/status/{CSV_TASK}", headers=user_headers).json()
+    assert status["prUrl"] == "https://github.com/multyverz/forge-app/pull/79"
+    # FORGE read it at the canonical path: GitHub would only redirect the old one.
+    assert not any("/verastd/" in request.url.path for request in env.github.requests)
+
+
+def test_a_pull_request_github_reports_on_the_legacy_base_still_counts(
+    client: TestClient, env: BridgeEnv, user_headers: dict[str, str]
+) -> None:
+    """A stale cache may still name the base repository by its old path."""
+    claim(client, user_headers)
+    env.github.add_pull(80, USER.login, CSV_BRANCH, sha="d" * 40, base="verastd/forge-app")
+    response = client.post(
+        f"/api/bridge/submit/{CSV_TASK}",
+        json={"prUrl": "https://github.com/multyverz/forge-app/pull/80"},
+        headers=user_headers,
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["prUrl"] == "https://github.com/multyverz/forge-app/pull/80"
+    env.github.add_pull(81, USER.login, CSV_BRANCH, sha="c" * 40, base="someone/forge-app")
+    other = client.post(
+        f"/api/bridge/submit/{CSV_TASK}",
+        json={"prUrl": "https://github.com/multyverz/forge-app/pull/81"},
+        headers=user_headers,
+    )
+    assert other.status_code == 400
+    assert other.json() == {"error": "pr_not_for_task", "prNumber": 81}
+
+
+def test_a_fork_whose_parent_github_still_names_by_the_legacy_path_counts(
+    client: TestClient, env: BridgeEnv, user_headers: dict[str, str]
+) -> None:
+    env.github.add_fork(USER.login, parent="verastd/forge-app")
+    assert client.get("/api/bridge/me/fork", headers=user_headers).json() == {
+        "exists": True,
+        "url": f"https://github.com/{USER.login}/forge-app",
+    }
 
 
 def test_submit_when_github_is_down_is_503(
@@ -1094,7 +1153,7 @@ def test_submit_when_github_is_down_is_503(
     env.github.fail = 500
     response = client.post(
         f"/api/bridge/submit/{CSV_TASK}",
-        json={"prUrl": "https://github.com/verastd/forge-app/pull/3"},
+        json={"prUrl": "https://github.com/multyverz/forge-app/pull/3"},
         headers=user_headers,
     )
     assert response.status_code == 503

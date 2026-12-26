@@ -307,14 +307,14 @@ test.describe('the three steps on the live build', () => {
       detail: withCopy({ canSendForReview: true }),
       status: status({
         stage: 'in_checks',
-        prUrl: 'https://github.com/verastd/forge-app/pull/12',
+        prUrl: 'https://github.com/multyverz/forge-app/pull/12',
         events: [CLAIMED, { at: inHours(-0.1), kind: 'review_sent', source: 'forge', message: 'Sent for review: pull request #12.' }],
       }),
     });
     const review = step(page, 'Send for review');
     await expect(review.getByRole('link', { name: 'pull request #12 (opens on GitHub in a new tab)' })).toHaveAttribute(
       'href',
-      'https://github.com/verastd/forge-app/pull/12',
+      'https://github.com/multyverz/forge-app/pull/12',
     );
     await expect(review.getByText(/^Sent for review: /)).toContainText('Its checks and the review show up in “Where it is” below.');
     await expect(review.getByRole('button')).toHaveCount(0);
@@ -328,7 +328,7 @@ test.describe('the three steps on the live build', () => {
     const ready = {
       ...PUSHED,
       detail: apiDetail,
-      compareUrl: `https://github.com/verastd/forge-app/compare/main...${LOGIN}:${WITH_LOGIN.branch}`,
+      compareUrl: `https://github.com/multyverz/forge-app/compare/main...${LOGIN}:${WITH_LOGIN.branch}`,
     };
     await holdingTaskOne(page, context, baseURL, { detail: withCopy(), status: ready });
     const progress = step(page, 'Where it is');
@@ -406,7 +406,7 @@ test.describe('what GitHub sending you back says', () => {
     context,
     baseURL,
   }) => {
-    const sent = status({ stage: 'in_checks', prUrl: 'https://github.com/verastd/forge-app/pull/12' });
+    const sent = status({ stage: 'in_checks', prUrl: 'https://github.com/multyverz/forge-app/pull/12' });
     await holdingTaskOne(page, context, baseURL, { detail: withCopy(), status: sent, path: '/contribute/task/1?review=sent&pr=12' });
     await expect(
       page.getByRole('status').filter({ hasText: 'Sent for review: pull request #12. Its checks show up below as they run.' }),

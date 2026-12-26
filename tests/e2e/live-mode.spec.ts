@@ -26,7 +26,7 @@ const SERVED_TASK = {
   rewardClass: 'none',
   tierFloor: 'T0',
   status: 'open',
-  url: 'https://github.com/verastd/forge-app/issues/1',
+  url: 'https://github.com/multyverz/forge-app/issues/1',
   labels: ['agent-ready', 'status:open', 'size:S'],
 };
 

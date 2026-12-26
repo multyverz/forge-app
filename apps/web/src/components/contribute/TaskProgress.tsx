@@ -293,7 +293,7 @@ function HandIn({ taskId, onChange }: { taskId: number; onChange: () => void }) 
             type="url"
             inputMode="url"
             className={`text-input ${styles.input}`}
-            placeholder="https://github.com/verastd/forge-app/pull/…"
+            placeholder="https://github.com/multyverz/forge-app/pull/…"
             autoComplete="off"
             spellCheck={false}
             required

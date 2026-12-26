@@ -217,7 +217,7 @@ logins, and files from this public repository) is public already.
 ### Your copy and Send for review are in scope too
 
 Since Phase 7 FORGE acts on GitHub as the contributor: it makes their copy
-of `verastd/forge-app` (a fork), keeps it up to date, makes the task's
+of `multyverz/forge-app` (a fork), keeps it up to date, makes the task's
 branch in it, and opens their pull request when they press Send for review
 ([ADR-008](docs/adr/ADR-008-copy-and-review.md)).
 
@@ -245,13 +245,13 @@ branch in it, and opens their pull request when they press Send for review
   is the caller's own account, and only for the person holding the task,
   at most 10 copies and 10 reviews an hour. Only these calls, only to
   `https://api.github.com`, following no redirect and keeping no cookie:
-  fork `verastd/forge-app` into the caller's own account (no organization,
+  fork `multyverz/forge-app` into the caller's own account (no organization,
   no new name), read that fork until GitHub has made it, sync its default
   branch, read upstream main's commit and the task's branch, create the
   task's branch when it is missing (never overwrite or delete one), compare
   that branch with upstream main, list the open pull requests from it, and
-  open one pull request from it to `verastd/forge-app` `main`. Before any
-  write, the fork must be the caller's and a fork of `verastd/forge-app`
+  open one pull request from it to `multyverz/forge-app` `main`. Before any
+  write, the fork must be the caller's and a fork of `multyverz/forge-app`
   itself. No other repository, method or endpoint.
 - **What FORGE says in the person's name.** The pull request's description
   carries the template's test attestation and the AI-assistance disclosure,

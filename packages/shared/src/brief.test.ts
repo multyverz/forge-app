@@ -7,7 +7,18 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import type { BriefTask } from './brief.js';
-import { UPSTREAM_REPO, branchName, compileBrief, isValidCopy, isValidLogin, slugify, workRepo } from './brief.js';
+import {
+  LEGACY_UPSTREAM_REPOS,
+  UPSTREAM_PATH_PATTERN,
+  UPSTREAM_REPO,
+  branchName,
+  compileBrief,
+  isValidCopy,
+  isValidLogin,
+  slugify,
+  workRepo,
+} from './brief.js';
+import { ROUTINE_PROMPT } from './rails.js';
 import type { TaskCard } from './index.js';
 
 interface GoldenCase {
@@ -29,7 +40,7 @@ const CSV: BriefTask = {
   id: 1,
   title: 'Polish the CSV export in the Data app',
   civilianSummary: 'Let people download the Upland data they are looking at as a spreadsheet file.',
-  url: 'https://github.com/verastd/forge-app/issues/1',
+  url: 'https://github.com/multyverz/forge-app/issues/1',
 };
 
 describe('compileBrief, against the golden', () => {
@@ -63,13 +74,13 @@ describe('compileBrief, with the contributor\'s copy (Phase 7)', () => {
   it('works in the copy, on the branch FORGE made, and leaves the pull request to the person', () => {
     const brief = compileBrief(CSV, ['It works'], 'octo-contributor', COPY);
     expect(brief).toContain(
-      '- Work in your copy, octo-contributor/forge-app-1 (a fork of verastd/forge-app), on the branch ' +
+      '- Work in your copy, octo-contributor/forge-app-1 (a fork of multyverz/forge-app), on the branch ' +
         "task/1-polish-the-csv-export-in-the-data-app. FORGE made that branch from the latest main; if it's " +
-        "missing, create it from verastd/forge-app's main. Push your commits to it.\n",
+        "missing, create it from multyverz/forge-app's main. Push your commits to it.\n",
     );
     expect(brief).toContain('the person sends it for review from the task page.');
     expect(brief).toContain(
-      'you may open one instead, from octo-contributor:task/1-polish-the-csv-export-in-the-data-app to verastd/forge-app main, ' +
+      'you may open one instead, from octo-contributor:task/1-polish-the-csv-export-in-the-data-app to multyverz/forge-app main, ' +
         'titled "[#1] Polish the CSV export in the Data app", with "Closes #1" in the description.',
     );
     expect(brief).not.toContain('No copy yet?');
@@ -78,7 +89,7 @@ describe('compileBrief, with the contributor\'s copy (Phase 7)', () => {
 
   it("names the copy's owner as the pull request head, whatever the login says", () => {
     const brief = compileBrief(CSV, [], null, 'maya/forge-app');
-    expect(brief).toContain('from maya:task/1-polish-the-csv-export-in-the-data-app to verastd/forge-app main');
+    expect(brief).toContain('from maya:task/1-polish-the-csv-export-in-the-data-app to multyverz/forge-app main');
     expect(compileBrief(CSV, [], 'someone-else', 'maya/forge-app')).toBe(brief);
   });
 
@@ -92,7 +103,7 @@ describe('compileBrief, with the contributor\'s copy (Phase 7)', () => {
     );
     expect(brief).toContain('- Run make lint and make test before you push.\n');
     expect(brief).toContain('If you have the FORGE tools (the FORGE connector), call claim_task first');
-    expect(brief.endsWith('\n\nTask: https://github.com/verastd/forge-app/issues/1')).toBe(true);
+    expect(brief.endsWith('\n\nTask: https://github.com/multyverz/forge-app/issues/1')).toBe(true);
   });
 
   it('without a copy, says how to get one: Get started on the task page, or fork it yourself', () => {
@@ -100,7 +111,7 @@ describe('compileBrief, with the contributor\'s copy (Phase 7)', () => {
       const brief = compileBrief(CSV, [], login);
       expect(brief).toContain(
         '- No copy yet? Ask the person to press Get started on the task page first: FORGE makes one. ' +
-          'If you can fork repositories, you may fork verastd/forge-app yourself.\n',
+          'If you can fork repositories, you may fork multyverz/forge-app yourself.\n',
       );
       expect(compileBrief(CSV, [], login, null)).toBe(brief);
       expect(compileBrief(CSV, [], login, undefined)).toBe(brief);
@@ -156,7 +167,7 @@ describe('compileBrief, the quoted pull request title', () => {
 describe('compileBrief', () => {
   it('personalizes the fork and the pull request head with a login', () => {
     const brief = compileBrief(CSV, ['It works'], 'octo-contributor');
-    expect(brief).toContain('- Work in your copy, octo-contributor/forge-app (a fork of verastd/forge-app), on the branch ');
+    expect(brief).toContain('- Work in your copy, octo-contributor/forge-app (a fork of multyverz/forge-app), on the branch ');
     expect(brief).toContain('open a pull request from octo-contributor:task/1-polish-the-csv-export');
     const generic = compileBrief(CSV, ['It works'], null);
     expect(generic).toContain(`- Work in your copy of ${UPSTREAM_REPO} (a fork of it), on the branch `);
@@ -193,7 +204,7 @@ describe('compileBrief', () => {
   it('opens with the routine marker and ends with the task link, no trailing newline', () => {
     const brief = compileBrief(CSV, [], 'maya');
     expect(brief.startsWith('FORGE task #1: Polish the CSV export in the Data app\n\n')).toBe(true);
-    expect(brief.endsWith('\n\nTask: https://github.com/verastd/forge-app/issues/1')).toBe(true);
+    expect(brief.endsWith('\n\nTask: https://github.com/multyverz/forge-app/issues/1')).toBe(true);
     expect(brief).toContain('titled "[#1] Polish the CSV export in the Data app", with "Closes #1"');
   });
 
@@ -239,5 +250,25 @@ describe('slugify / branchName (the pre-v2 rule, unchanged)', () => {
   it('names the branch', () => {
     expect(branchName(1, CSV.title)).toBe('task/1-polish-the-csv-export-in-the-data-app');
     expect(branchName(9, '!!!')).toBe('task/9-');
+  });
+});
+
+describe('the canonical upstream', () => {
+  it('is multyverz/forge-app, and the legacy verastd path still matches', () => {
+    expect(UPSTREAM_REPO).toBe('multyverz/forge-app');
+    expect(LEGACY_UPSTREAM_REPOS).toEqual(['verastd/forge-app']);
+    const path = new RegExp(`^${UPSTREAM_PATH_PATTERN}$`);
+    expect(path.test('multyverz/forge-app')).toBe(true);
+    expect(path.test('verastd/forge-app')).toBe(true);
+    expect(path.test('someone/forge-app')).toBe(false);
+    expect(path.test('multyverzXforge-app')).toBe(false);
+  });
+
+  it('is the only repository a brief or the routine prompt names', () => {
+    const brief = compileBrief(CSV, [], 'maya', null);
+    expect(brief).toContain('multyverz/forge-app');
+    expect(brief).not.toContain('verastd/');
+    expect(ROUTINE_PROMPT).toContain('my copy of multyverz/forge-app');
+    expect(ROUTINE_PROMPT).not.toContain('verastd/');
   });
 });

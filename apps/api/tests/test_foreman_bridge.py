@@ -66,7 +66,7 @@ def test_rotation_is_confined_to_issue_reads_and_never_falls_back(
     reads.governed_issue(81)
     token_file.write_text("second-read-only\n", encoding="ascii")
     reads.governed_issue(82)
-    reads._get("/repos/verastd/forge-app")
+    reads._get("/repos/multyverz/forge-app")
     with pytest.raises(GitHubUnavailable):
         reads.governed_issue(84)
     token_file.unlink()

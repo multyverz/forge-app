@@ -6,7 +6,7 @@
     "size": "S",
     "rewardClass": "none",
     "tierFloor": "T0",
-    "url": "https://github.com/verastd/forge-app/issues/1",
+    "url": "https://github.com/multyverz/forge-app/issues/1",
     "labels": ["agent-ready", "status:open", "size:S"],
     "acceptanceCriteria": [
       "GET /api/upland/export returns text/csv whose first line is the 13-column action header",
@@ -21,7 +21,7 @@
     "size": "S",
     "rewardClass": "R2",
     "tierFloor": "T1",
-    "url": "https://github.com/verastd/forge-app/issues/2",
+    "url": "https://github.com/multyverz/forge-app/issues/2",
     "labels": ["agent-ready", "status:open", "size:S", "bounty:R2"],
     "acceptanceCriteria": [
       "/leaderboard renders contributors sorted by merged-and-surviving contributions",
@@ -36,7 +36,7 @@
     "size": "XS",
     "rewardClass": "R1",
     "tierFloor": "T0",
-    "url": "https://github.com/verastd/forge-app/issues/3",
+    "url": "https://github.com/multyverz/forge-app/issues/3",
     "labels": ["agent-ready", "status:open", "size:XS", "bounty:R1"],
     "acceptanceCriteria": [
       "`forge --help` lists every subcommand with a one-line description",
@@ -51,7 +51,7 @@
     "size": "XS",
     "rewardClass": "R1",
     "tierFloor": "T2",
-    "url": "https://github.com/verastd/forge-app/issues/4",
+    "url": "https://github.com/multyverz/forge-app/issues/4",
     "labels": ["agent-ready", "status:open", "size:XS", "bounty:R1"],
     "acceptanceCriteria": [
       "Every command listed in AGENTS.md runs green from a clean checkout",
@@ -66,7 +66,7 @@
     "size": "S",
     "rewardClass": "R2",
     "tierFloor": "T1",
-    "url": "https://github.com/verastd/forge-app/issues/5",
+    "url": "https://github.com/multyverz/forge-app/issues/5",
     "labels": ["agent-ready", "status:open", "size:S", "bounty:R2"],
     "acceptanceCriteria": [
       "The digest groups items by stalled, needs-review and shipped",
@@ -81,7 +81,7 @@
     "size": "XS",
     "rewardClass": "none",
     "tierFloor": "T0",
-    "url": "https://github.com/verastd/forge-app/issues/6",
+    "url": "https://github.com/multyverz/forge-app/issues/6",
     "labels": ["agent-ready", "status:open", "size:XS"],
     "acceptanceCriteria": [
       "Every wizard step's copy is jargon-free and under 140 characters",
@@ -96,7 +96,7 @@
     "size": "M",
     "rewardClass": "R3",
     "tierFloor": "T1",
-    "url": "https://github.com/verastd/forge-app/issues/7",
+    "url": "https://github.com/multyverz/forge-app/issues/7",
     "labels": ["agent-ready", "status:open", "size:M", "bounty:R3"],
     "acceptanceCriteria": [
       "/admin/flags lists every flag with its current value and source of truth",
@@ -111,7 +111,7 @@
     "size": "S",
     "rewardClass": "R2",
     "tierFloor": "T0",
-    "url": "https://github.com/verastd/forge-app/issues/8",
+    "url": "https://github.com/multyverz/forge-app/issues/8",
     "labels": ["agent-ready", "status:open", "size:S", "bounty:R2"],
     "acceptanceCriteria": [
       "No user-visible string literals remain in apps/web components",

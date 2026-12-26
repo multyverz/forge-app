@@ -104,7 +104,7 @@ describe('prepareIssue', () => {
   it("fills GitHub's new-issue form", () => {
     const prepared = prepareIssue(1, DRAFT, SPEC, URL_OF);
     const url = new URL(prepared.url);
-    expect(url.origin + url.pathname).toBe('https://github.com/verastd/forge-app/issues/new');
+    expect(url.origin + url.pathname).toBe('https://github.com/multyverz/forge-app/issues/new');
     expect(url.searchParams.get('title')).toBe(DRAFT.title);
     expect(url.searchParams.get('labels')).toBe(prepared.labels.join(','));
     expect(url.searchParams.get('body')).toBe(prepared.body);

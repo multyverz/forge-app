@@ -211,7 +211,7 @@ describe('TaskCardSchema', () => {
       rewardClass: 'R1',
       tierFloor: 'T0',
       status: 'open',
-      url: 'https://github.com/verastd/forge-app/issues/42',
+      url: 'https://github.com/multyverz/forge-app/issues/42',
       labels: ['agent-ready', 'status:open'],
     });
     expect(result.success).toBe(true);
@@ -227,7 +227,7 @@ describe('TaskCardSchema', () => {
       rewardUsd: 25,
       tierFloor: 'T0',
       status: 'open',
-      url: 'https://github.com/verastd/forge-app/issues/42',
+      url: 'https://github.com/multyverz/forge-app/issues/42',
       labels: [],
     });
     expect(parsed).not.toHaveProperty('rewardUsd');
@@ -242,7 +242,7 @@ describe('TaskCardSchema', () => {
       rewardClass: 'none',
       tierFloor: 'T1',
       status: 'claimed',
-      url: 'https://github.com/verastd/forge-app/issues/43',
+      url: 'https://github.com/multyverz/forge-app/issues/43',
       labels: [],
       claimedBy: 'maya',
       leaseEndsAt: '2026-08-12T00:00:00Z',
@@ -396,7 +396,7 @@ const CARD = {
   rewardClass: 'R1',
   tierFloor: 'T1',
   status: 'claimed',
-  url: 'https://github.com/verastd/forge-app/issues/7',
+  url: 'https://github.com/multyverz/forge-app/issues/7',
   labels: ['agent-ready'],
   claimedBy: 'maya',
 };
@@ -570,8 +570,8 @@ describe('BridgeStatusSchema / BridgeEventSchema', () => {
       leaseEndsAt: '2026-10-03T09:00:00Z',
       rail: 'jules',
       sessionUrl: 'https://jules.google.com/session/abc',
-      prUrl: 'https://github.com/verastd/forge-app/pull/12',
-      compareUrl: 'https://github.com/verastd/forge-app/compare/main...maya:task/1-x',
+      prUrl: 'https://github.com/multyverz/forge-app/pull/12',
+      compareUrl: 'https://github.com/multyverz/forge-app/compare/main...maya:task/1-x',
       checksPassed: 2,
       checksTotal: 5,
     });
@@ -616,7 +616,7 @@ describe('CheckResultsSchema / FeedbackResponseSchema / SubmitRequestSchema', ()
         { name: 'lint', status: 'in_progress' },
       ],
       notes: 'gauntlet: FAIL G2.3',
-      prUrl: 'https://github.com/verastd/forge-app/pull/12',
+      prUrl: 'https://github.com/multyverz/forge-app/pull/12',
       headSha: 'abc123',
     });
     expect(failed.success).toBe(true);
@@ -637,7 +637,7 @@ describe('CheckResultsSchema / FeedbackResponseSchema / SubmitRequestSchema', ()
   });
 
   it('submit takes a pull request link', () => {
-    expect(SubmitRequestSchema.safeParse({ prUrl: 'https://github.com/verastd/forge-app/pull/12' }).success).toBe(true);
+    expect(SubmitRequestSchema.safeParse({ prUrl: 'https://github.com/multyverz/forge-app/pull/12' }).success).toBe(true);
     expect(SubmitRequestSchema.safeParse({}).success).toBe(false);
   });
 });
@@ -1073,7 +1073,7 @@ describe('Phase 7: RepoActionRequestSchema / CopyResultSchema / ReviewResultSche
   });
 
   it('a review result carries the pull request and whether FORGE opened it now', () => {
-    const pullRequest = { number: 12, url: 'https://github.com/verastd/forge-app/pull/12' };
+    const pullRequest = { number: 12, url: 'https://github.com/multyverz/forge-app/pull/12' };
     expect(ReviewResultSchema.safeParse({ pullRequest, created: true }).success).toBe(true);
     expect(ReviewResultSchema.safeParse({ pullRequest, created: false }).success).toBe(true);
     expect(ReviewResultSchema.safeParse({ pullRequest: { number: 12 }, created: true }).success).toBe(false);

@@ -51,7 +51,7 @@ SCRUB_WINDOW = 4_000
 #: The deepest a vendor's (or GitHub's) JSON may nest. Real answers stay under 10; a
 #: deeper one is not parsed at all, so it can never exhaust the parser's recursion.
 MAX_JSON_DEPTH = 32
-USER_AGENT = "forge-api (+https://github.com/verastd/forge-app)"
+USER_AGENT = "forge-api (+https://github.com/multyverz/forge-app)"
 
 #: Every fork keeps the upstream's name (contract §4: `<login>/forge-app`).
 FORK_REPO_NAME = "forge-app"

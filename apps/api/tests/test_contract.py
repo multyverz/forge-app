@@ -120,7 +120,7 @@ def test_every_response_is_null_free_and_matches_its_model(
             ok(
                 client.post(
                     "/api/bridge/submit/1",
-                    json={"prUrl": "https://github.com/verastd/forge-app/pull/12"},
+                    json={"prUrl": "https://github.com/multyverz/forge-app/pull/12"},
                     headers=me,
                 )
             ),
@@ -172,7 +172,7 @@ def test_the_phase_4_review_error_codes_are_flat_and_null_free(
     def submit(number: int) -> httpx.Response:
         return client.post(
             "/api/bridge/submit/3",
-            json={"prUrl": f"https://github.com/verastd/forge-app/pull/{number}"},
+            json={"prUrl": f"https://github.com/multyverz/forge-app/pull/{number}"},
             headers=me,
         )
 

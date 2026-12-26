@@ -1,6 +1,6 @@
 # Task Spec: a swarm of scripted members, and the lobby's first baselines
 
-Retired from the task board on December 2, 2026. Former issue [verastd/forge-app#50](https://github.com/verastd/forge-app/issues/50).
+Retired from the task board on December 2, 2026. Former issue [multyverz/forge-app#50](https://github.com/multyverz/forge-app/issues/50).
 
 ## Goal
 

@@ -194,7 +194,7 @@ test.describe('claiming, on the live build', () => {
     await page.getByRole('link', { name: task.civilianSummary }).click();
     await expect(page.getByText('Suggested experience: T3')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Developer instructions' })).toHaveAttribute(
-      'href', 'https://github.com/verastd/forge-app/blob/main/AGENTS.md',
+      'href', 'https://github.com/multyverz/forge-app/blob/main/AGENTS.md',
     );
     await expect(page.getByRole('button', { name: 'Claim this' })).toBeEnabled();
 
@@ -813,7 +813,7 @@ test.describe('after the hand-off', () => {
         detail: 'Your agent is working on it.',
         rail: 'jules',
         sessionUrl: 'https://jules.google.com/session/42',
-        compareUrl: 'https://github.com/verastd/forge-app/compare/main...octo-contributor:task/1-polish',
+        compareUrl: 'https://github.com/multyverz/forge-app/compare/main...octo-contributor:task/1-polish',
         events: [
           { at: inHours(-1), kind: 'claimed', source: 'forge', message: 'You claimed this task.' },
           { at: inHours(-0.5), kind: 'dispatched', source: 'forge', message: 'FORGE started Google Jules.', rail: 'jules' },
@@ -835,7 +835,7 @@ test.describe('after the hand-off', () => {
     );
     await expect(
       progress.getByRole('link', { name: 'When your agent has pushed its branch: open the pull request' }),
-    ).toHaveAttribute('href', 'https://github.com/verastd/forge-app/compare/main...octo-contributor:task/1-polish');
+    ).toHaveAttribute('href', 'https://github.com/multyverz/forge-app/compare/main...octo-contributor:task/1-polish');
     const agentLine = progress.getByRole('listitem').filter({ hasText: 'Pushed the fix' });
     await expect(agentLine).toContainText('Your agent: Pushed the fix <img src=x onerror="window.__forgeInjected=1"> evil');
     expect(await agentLine.textContent()).not.toMatch(/[\u202E\u0007]/);
@@ -858,7 +858,7 @@ test.describe('after the hand-off', () => {
           detail: 'Google Jules is working on it.',
           rail: 'jules',
           sessionUrl,
-          compareUrl: 'https://evil.example/verastd/forge-app/compare',
+          compareUrl: 'https://evil.example/multyverz/forge-app/compare',
           events: [
             { at: inHours(-1), kind: 'claimed', source: 'forge', message: 'You claimed this task.' },
             { at: inHours(-0.5), kind: 'dispatched', source: 'forge', message: 'FORGE started Google Jules.', rail: 'jules' },
@@ -875,7 +875,7 @@ test.describe('after the hand-off', () => {
   test('the compare link waits until the task has gone to an agent (review-web L3)', async ({ page, context, baseURL }) => {
     await holdingTaskOne(page, context, baseURL, {
       status: status({
-        compareUrl: 'https://github.com/verastd/forge-app/compare/main...octo-contributor:task/1-polish',
+        compareUrl: 'https://github.com/multyverz/forge-app/compare/main...octo-contributor:task/1-polish',
       }),
     });
     const progress = page.getByRole('region', { name: 'Where it is' });
@@ -919,11 +919,11 @@ test.describe('after the hand-off', () => {
           status: 'completed',
           conclusion: 'failure',
           summary: 'test_csv_export failed',
-          url: 'https://github.com/verastd/forge-app/runs/1',
+          url: 'https://github.com/multyverz/forge-app/runs/1',
         },
       ],
       notes: 'Acceptance tests failed: test_csv_export. Fix it in task/1-polish and push again.',
-      prUrl: 'https://github.com/verastd/forge-app/pull/31',
+      prUrl: 'https://github.com/multyverz/forge-app/pull/31',
     });
     let notesSent = 0;
     await page.route('**/bff/bridge/feedback/1', async (route) => {
@@ -938,7 +938,7 @@ test.describe('after the hand-off', () => {
       stage: 'in_checks',
       detail: '1 of 2 checks passed.',
       rail: 'jules',
-      prUrl: 'https://github.com/verastd/forge-app/pull/31',
+      prUrl: 'https://github.com/multyverz/forge-app/pull/31',
       checksPassed: 1,
       checksTotal: 2,
       // The API says a relay would really happen: the saved key that started Jules is still there.
@@ -949,7 +949,7 @@ test.describe('after the hand-off', () => {
     await expect(progress.getByText('1 of 2 checks failed.')).toBeVisible();
     await expect(progress.getByRole('link', { name: 'Your pull request on GitHub' })).toHaveAttribute(
       'href',
-      'https://github.com/verastd/forge-app/pull/31',
+      'https://github.com/multyverz/forge-app/pull/31',
     );
     // A pull request exists, so no compare link any more, and nothing to hand in.
     await expect(progress.getByRole('link', { name: /open the pull request/i })).toHaveCount(0);
@@ -976,7 +976,7 @@ test.describe('after the hand-off', () => {
         checks: [{ name: 'Acceptance tests', status: 'completed', conclusion: 'failure' }],
         notes: 'Acceptance tests failed.',
       });
-      await holdingTaskOneAfterSetup(page, status({ stage: 'in_checks', rail, prUrl: 'https://github.com/verastd/forge-app/pull/32' }));
+      await holdingTaskOneAfterSetup(page, status({ stage: 'in_checks', rail, prUrl: 'https://github.com/multyverz/forge-app/pull/32' }));
 
       const progress = page.getByRole('region', { name: 'Where it is' });
       await expect(progress.getByText('If your agent has the FORGE connector, it can read these itself.')).toBeVisible();
@@ -1002,12 +1002,12 @@ test.describe('after the hand-off', () => {
       state: 'failed',
       checks: [{ name: 'Acceptance tests', status: 'completed', conclusion: 'failure' }],
       notes: 'Acceptance tests failed.',
-      prUrl: 'https://github.com/verastd/forge-app/pull/33',
+      prUrl: 'https://github.com/multyverz/forge-app/pull/33',
     });
     if (feedback !== undefined) await page.route('**/bff/bridge/feedback/1', feedback);
     await holdingTaskOneAfterSetup(
       page,
-      status({ stage: 'in_checks', rail: 'jules', prUrl: 'https://github.com/verastd/forge-app/pull/33', ...statusExtra }),
+      status({ stage: 'in_checks', rail: 'jules', prUrl: 'https://github.com/multyverz/forge-app/pull/33', ...statusExtra }),
     );
     return page.getByRole('region', { name: 'Where it is' });
   }
@@ -1077,7 +1077,7 @@ test.describe('after the hand-off', () => {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify(
-          status({ stage: 'in_checks', rail: 'jules', prUrl: 'https://github.com/verastd/forge-app/pull/33', canRelay: true, events }),
+          status({ stage: 'in_checks', rail: 'jules', prUrl: 'https://github.com/multyverz/forge-app/pull/33', canRelay: true, events }),
         ),
       });
     });
@@ -1094,7 +1094,7 @@ test.describe('after the hand-off', () => {
     await holdingTaskOne(page, context, baseURL);
     const answers: Array<[number, unknown, Record<string, string>, string]> = [
       [400, { error: 'pr_not_for_task' }, {}, "That pull request isn't for this task."],
-      [400, { error: 'invalid_pr_url' }, {}, "That isn't a link to a pull request on verastd/forge-app."],
+      [400, { error: 'invalid_pr_url' }, {}, "That isn't a link to a pull request on multyverz/forge-app."],
       [404, { error: 'pr_not_found', prNumber: 78 }, {}, 'GitHub has no pull request at that link.'],
       [403, { error: 'not_your_pr', prNumber: 78 }, {}, "That pull request comes from someone else's copy, not yours."],
       [429, { error: 'submit_limit' }, { 'retry-after': '30' }, "You've handed in links too often just now. Try again in about 1 minute."],
@@ -1109,11 +1109,11 @@ test.describe('after the hand-off', () => {
         return;
       }
       await page.unroute('**/bff/bridge/status/1');
-      await serve(page, '**/bff/bridge/status/1', status({ stage: 'in_checks', prUrl: 'https://github.com/verastd/forge-app/pull/78' }));
+      await serve(page, '**/bff/bridge/status/1', status({ stage: 'in_checks', prUrl: 'https://github.com/multyverz/forge-app/pull/78' }));
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify(status({ stage: 'in_checks', prUrl: 'https://github.com/verastd/forge-app/pull/78' })),
+        body: JSON.stringify(status({ stage: 'in_checks', prUrl: 'https://github.com/multyverz/forge-app/pull/78' })),
       });
     });
 
@@ -1123,17 +1123,17 @@ test.describe('after the hand-off', () => {
     await handIn.getByText("Opened a pull request FORGE can't see?").click();
     const link = handIn.getByLabel("Your pull request's link");
     for (const [, , , sentence] of answers) {
-      await link.fill('https://github.com/verastd/forge-app/pull/78');
+      await link.fill('https://github.com/multyverz/forge-app/pull/78');
       await handIn.getByRole('button', { name: 'Hand it in' }).click();
       await expect(handIn.getByRole('alert')).toContainText(sentence);
     }
-    await link.fill('https://github.com/verastd/forge-app/pull/78');
+    await link.fill('https://github.com/multyverz/forge-app/pull/78');
     await handIn.getByRole('button', { name: 'Hand it in' }).click();
     await expect(progress.getByRole('link', { name: 'Your pull request on GitHub' })).toHaveAttribute(
       'href',
-      'https://github.com/verastd/forge-app/pull/78',
+      'https://github.com/multyverz/forge-app/pull/78',
     );
-    expect(sent.at(-1)).toEqual({ prUrl: 'https://github.com/verastd/forge-app/pull/78' });
+    expect(sent.at(-1)).toEqual({ prUrl: 'https://github.com/multyverz/forge-app/pull/78' });
     expect(sent).toHaveLength(answers.length + 1);
   });
 
@@ -1331,7 +1331,7 @@ test.describe('no answer to a claim, a release or a pull request handed in', () 
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify(
-          submitted ? status({ stage: 'in_checks', prUrl: 'https://github.com/verastd/forge-app/pull/78' }) : status(),
+          submitted ? status({ stage: 'in_checks', prUrl: 'https://github.com/multyverz/forge-app/pull/78' }) : status(),
         ),
       });
     });
@@ -1344,7 +1344,7 @@ test.describe('no answer to a claim, a release or a pull request handed in', () 
     const progress = page.getByRole('region', { name: 'Where it is' });
     const handIn = progress.locator('details', { has: page.getByText("Opened a pull request FORGE can't see?") });
     await handIn.getByText("Opened a pull request FORGE can't see?").click();
-    await handIn.getByLabel("Your pull request's link").fill('https://github.com/verastd/forge-app/pull/78');
+    await handIn.getByLabel("Your pull request's link").fill('https://github.com/multyverz/forge-app/pull/78');
     await handIn.getByRole('button', { name: 'Hand it in' }).click();
     try {
       await expect(handIn.getByRole('alert')).toHaveText(MAY_HAVE);
@@ -1353,7 +1353,7 @@ test.describe('no answer to a claim, a release or a pull request handed in', () 
     }
     await expect(progress.getByRole('link', { name: 'Your pull request on GitHub' })).toHaveAttribute(
       'href',
-      'https://github.com/verastd/forge-app/pull/78',
+      'https://github.com/multyverz/forge-app/pull/78',
     );
   });
 
@@ -1386,7 +1386,7 @@ test.describe('no answer to a claim, a release or a pull request handed in', () 
     const progress = page.getByRole('region', { name: 'Where it is' });
     const handIn = progress.locator('details', { has: page.getByText("Opened a pull request FORGE can't see?") });
     await handIn.getByText("Opened a pull request FORGE can't see?").click();
-    await handIn.getByLabel("Your pull request's link").fill('https://github.com/verastd/forge-app/pull/78');
+    await handIn.getByLabel("Your pull request's link").fill('https://github.com/multyverz/forge-app/pull/78');
     await handIn.getByRole('button', { name: 'Hand it in' }).click();
     await page.clock.runFor(9_000);
     await expect(handIn.getByRole('button', { name: 'Handing it in…' })).toBeDisabled();

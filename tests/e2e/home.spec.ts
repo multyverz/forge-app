@@ -110,7 +110,7 @@ test.describe('landing page', () => {
     // The repo link moved into the hero sub-line (v0.2 PRD addendum).
     await expect(page.getByRole('link', { name: 'GitHub', exact: true })).toHaveAttribute(
       'href',
-      'https://github.com/verastd/forge-app',
+      'https://github.com/multyverz/forge-app',
     );
 
     await expect(page.getByText('beta · testnet')).toBeVisible();

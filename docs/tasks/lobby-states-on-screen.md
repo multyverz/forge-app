@@ -1,6 +1,6 @@
 # Task Spec: every behaviour's declared states, on screen
 
-Completed in [verastd/forge-app#49](https://github.com/verastd/forge-app/issues/49).
+Completed in [multyverz/forge-app#49](https://github.com/multyverz/forge-app/issues/49).
 
 ## Goal
 

@@ -2,6 +2,7 @@
 packages/shared/src/brief.test.ts reads too, so the two sides stay byte-identical."""
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -10,9 +11,12 @@ import pytest
 
 from forge_api.models import TaskCard
 from forge_api.services.brief import (
+    LEGACY_UPSTREAM_REPOS,
+    UPSTREAM_PATH_PATTERN,
     UPSTREAM_REPO,
     branch_name,
     compile_brief,
+    is_upstream_repo,
     is_valid_copy,
     is_valid_login,
     slugify,
@@ -37,7 +41,7 @@ CSV = Task(
     civilianSummary=(
         "Let people download the Upland data they are looking at as a spreadsheet file."
     ),
-    url="https://github.com/verastd/forge-app/issues/1",
+    url="https://github.com/multyverz/forge-app/issues/1",
 )
 
 
@@ -70,15 +74,15 @@ COPY = "octo-contributor/forge-app-1"
 def test_with_a_copy_the_agent_works_there_and_the_person_sends_it_for_review() -> None:
     brief = compile_brief(CSV, ["It works"], "octo-contributor", COPY)
     assert (
-        "- Work in your copy, octo-contributor/forge-app-1 (a fork of verastd/forge-app), on "
+        "- Work in your copy, octo-contributor/forge-app-1 (a fork of multyverz/forge-app), on "
         "the branch task/1-polish-the-csv-export-in-the-data-app. FORGE made that branch from "
-        "the latest main; if it's missing, create it from verastd/forge-app's main. Push your "
+        "the latest main; if it's missing, create it from multyverz/forge-app's main. Push your "
         "commits to it.\n"
     ) in brief
     assert "the person sends it for review from the task page." in brief
     assert (
         "you may open one instead, from octo-contributor:task/1-polish-the-csv-export-in-the-"
-        'data-app to verastd/forge-app main, titled "[#1] Polish the CSV export in the Data '
+        'data-app to multyverz/forge-app main, titled "[#1] Polish the CSV export in the Data '
         'app", with "Closes #1" in the description.'
     ) in brief
     assert "No copy yet?" not in brief
@@ -87,7 +91,7 @@ def test_with_a_copy_the_agent_works_there_and_the_person_sends_it_for_review() 
 
 def test_the_copys_owner_is_the_pull_request_head_whatever_the_login() -> None:
     brief = compile_brief(CSV, [], None, "maya/forge-app")
-    assert "from maya:task/1-polish-the-csv-export-in-the-data-app to verastd/forge-app main" in (
+    assert "from maya:task/1-polish-the-csv-export-in-the-data-app to multyverz/forge-app main" in (
         brief
     )
     assert compile_brief(CSV, [], "someone-else", "maya/forge-app") == brief
@@ -103,7 +107,7 @@ def test_with_a_copy_the_other_rules_and_the_connector_line_stay() -> None:
     ) in brief
     assert "- Run make lint and make test before you push.\n" in brief
     assert "If you have the FORGE tools (the FORGE connector), call claim_task first" in brief
-    assert brief.endswith("\n\nTask: https://github.com/verastd/forge-app/issues/1")
+    assert brief.endswith("\n\nTask: https://github.com/multyverz/forge-app/issues/1")
 
 
 @pytest.mark.parametrize("login", ["maya", None])
@@ -111,7 +115,7 @@ def test_without_a_copy_the_brief_says_how_to_get_one(login: str | None) -> None
     brief = compile_brief(CSV, [], login)
     assert (
         "- No copy yet? Ask the person to press Get started on the task page first: FORGE "
-        "makes one. If you can fork repositories, you may fork verastd/forge-app yourself.\n"
+        "makes one. If you can fork repositories, you may fork multyverz/forge-app yourself.\n"
     ) in brief
     assert compile_brief(CSV, [], login, None) == brief
 
@@ -187,7 +191,7 @@ def test_a_double_quote_in_the_title_cannot_close_the_quoted_pull_request_title(
 def test_a_login_personalizes_the_fork_and_the_pull_request_head() -> None:
     brief = compile_brief(CSV, ["It works"], "octo-contributor")
     assert (
-        "- Work in your copy, octo-contributor/forge-app (a fork of verastd/forge-app), on the "
+        "- Work in your copy, octo-contributor/forge-app (a fork of multyverz/forge-app), on the "
         "branch " in brief
     )
     assert "open a pull request from octo-contributor:task/1-polish-the-csv-export" in brief
@@ -227,7 +231,7 @@ def test_criteria_become_a_dash_list_and_none_drop_the_block() -> None:
 def test_the_brief_opens_with_the_routine_marker_and_ends_with_the_task_link() -> None:
     brief = compile_brief(CSV, [], "maya")
     assert brief.startswith("FORGE task #1: Polish the CSV export in the Data app\n\n")
-    assert brief.endswith("\n\nTask: https://github.com/verastd/forge-app/issues/1")
+    assert brief.endswith("\n\nTask: https://github.com/multyverz/forge-app/issues/1")
     assert 'titled "[#1] Polish the CSV export in the Data app", with "Closes #1"' in brief
 
 
@@ -282,3 +286,28 @@ def test_slugify_cuts_a_long_slug_back_to_a_whole_word() -> None:
 def test_branch_name() -> None:
     assert branch_name(1, CSV.title) == "task/1-polish-the-csv-export-in-the-data-app"
     assert branch_name(9, "!!!") == "task/9-"
+
+
+def test_the_upstream_is_multyverz_and_its_legacy_path_still_counts() -> None:
+    """The repository moved from verastd to the multyverz organization: FORGE calls and
+    names multyverz/forge-app, and still recognizes the old path where GitHub or a pasted
+    link reports it."""
+    assert UPSTREAM_REPO == "multyverz/forge-app"
+    assert LEGACY_UPSTREAM_REPOS == ("verastd/forge-app",)
+    canonical_and_legacy = (
+        "multyverz/forge-app",
+        "Multyverz/Forge-App",
+        "verastd/forge-app",
+        "VERASTD/forge-app",
+    )
+    for name in canonical_and_legacy:
+        assert is_upstream_repo(name), name
+    for name in ("someone/forge-app", "multyverz/forge", "verastd/forge", "", None, 7):
+        assert not is_upstream_repo(name), name
+    pattern = re.compile(UPSTREAM_PATH_PATTERN)
+    assert pattern.fullmatch("multyverz/forge-app") and pattern.fullmatch("verastd/forge-app")
+    assert not pattern.fullmatch("multyverz/forge-appx") and not pattern.fullmatch("x/forge-app")
+    # Every brief names the canonical repository, never the old path.
+    brief = compile_brief(CSV, [], "maya", None)
+    assert "multyverz/forge-app" in brief and "verastd/" not in brief
+

@@ -45,7 +45,7 @@ OTHER_JULES_KEY = "test-only-jules-work-account"
 
 
 def pull_link(number: int) -> str:
-    return f"https://github.com/verastd/forge-app/pull/{number}"
+    return f"https://github.com/multyverz/forge-app/pull/{number}"
 
 
 @pytest.fixture
@@ -416,7 +416,7 @@ def test_a_pull_request_opened_before_the_claim_never_counts(
 def test_only_this_tasks_work_from_the_holders_fork_counts(
     client: TestClient, env: BridgeEnv, me: dict[str, str]
 ) -> None:
-    """B-M1, mcp L2: verastd/forge-app, the holder's GitHub id, opened after the claim, and
+    """B-M1, mcp L2: multyverz/forge-app, the holder's GitHub id, opened after the claim, and
     the task named (its branch, `[#1]` in the title or "Closes #1" in the description)."""
     claimed(client, me, 1)
     not_for_task: dict[int, dict[str, Any]] = {
@@ -512,7 +512,7 @@ def test_a_pull_request_on_another_branch_is_found_by_what_it_names(
     searches = [request for request in env.github.requests if request.url.path == "/search/issues"]
     assert len(searches) == 1
     assert searches[0].url.params["q"] == (
-        "repo:verastd/forge-app is:pr author:octo-contributor created:>=2026-08-10T09:00:00+00:00"
+        "repo:multyverz/forge-app is:pr author:octo-contributor created:>=2026-08-10T09:00:00+00:00"
     )
 
 

@@ -649,7 +649,7 @@ export function TaskView({
           <p>
             <a href={task.url}>Task specification</a>
             {' · '}
-            <a href="https://github.com/verastd/forge-app/blob/main/AGENTS.md">Developer instructions</a>
+            <a href="https://github.com/multyverz/forge-app/blob/main/AGENTS.md">Developer instructions</a>
           </p>
         )}
         <p className="faint">

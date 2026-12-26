@@ -11,8 +11,21 @@ from collections.abc import Sequence
 from typing import Protocol, TypeGuard
 
 #: The repository every contribution lands in. Forks keep its name: <login>/forge-app.
-UPSTREAM_REPO = "verastd/forge-app"
+UPSTREAM_REPO = "multyverz/forge-app"
 _FORK_NAME = UPSTREAM_REPO.split("/", 1)[1]
+#: Where the repository lived before it moved to the multyverz organization. Links that
+#: agents paste, and fork parents that a stale GitHub cache still reports, may name it:
+#: FORGE accepts it on the way in and always answers with UPSTREAM_REPO. FORGE never
+#: calls GitHub at this path (github_reads refuses redirects, and GitHub would redirect).
+LEGACY_UPSTREAM_REPOS: tuple[str, ...] = ("verastd/forge-app",)
+_UPSTREAM_NAMES = frozenset(name.lower() for name in (UPSTREAM_REPO, *LEGACY_UPSTREAM_REPOS))
+#: A regex alternation (no anchors, case as written) matching the upstream's path or a
+#: legacy one: `owner/forge-app`. Plain enough for both Python and JSON Schema patterns.
+UPSTREAM_PATH_PATTERN = (
+    "(?:"
+    + "|".join(name.replace(".", r"\.") for name in (UPSTREAM_REPO, *LEGACY_UPSTREAM_REPOS))
+    + ")"
+)
 
 #: A GitHub login. fullmatch, never `$`: `$` also matches just before a trailing newline.
 _LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
@@ -57,6 +70,12 @@ def is_valid_copy(full_name: object) -> TypeGuard[str]:
     return (
         is_valid_login(owner) and _REPO_NAME.fullmatch(name) is not None and name not in (".", "..")
     )
+
+
+def is_upstream_repo(full_name: object) -> bool:
+    """True for the upstream's full name, `multyverz/forge-app`, or its legacy one, in any
+    case: what a fork's parent or a pull request's base must be."""
+    return isinstance(full_name, str) and full_name.lower() in _UPSTREAM_NAMES
 
 
 def work_repo(login: str | None, copy: str | None = None) -> str | None:

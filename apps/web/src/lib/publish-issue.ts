@@ -17,9 +17,10 @@
  * `agent-ready`, `status:open` and `forge-proposal:<id>`.
  */
 
+import { UPSTREAM_REPO } from '@forge/shared';
 import type { DraftTask, HouseSpec } from '@forge/shared';
 
-export const UPSTREAM_REPO = 'verastd/forge-app';
+export { UPSTREAM_REPO };
 /** Past this, GitHub's new-issue form is opened without the body, which the admin pastes instead. */
 export const MAX_ISSUE_URL = 8000;
 

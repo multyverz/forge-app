@@ -1,6 +1,6 @@
 # Task Spec: register catch, throw and wave in the behaviour catalog
 
-Retired from the task board on December 2, 2026. Former issue [verastd/forge-app#48](https://github.com/verastd/forge-app/issues/48).
+Retired from the task board on December 2, 2026. Former issue [multyverz/forge-app#48](https://github.com/multyverz/forge-app/issues/48).
 
 ## Goal
 

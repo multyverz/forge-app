@@ -1,8 +1,9 @@
+import { UPSTREAM_REPO } from '@forge/shared';
 import Link from 'next/link';
 
 import { ForgeHero } from '../components/hero/ForgeHero';
 
-const REPO_URL = 'https://github.com/verastd/forge-app';
+const REPO_URL = `https://github.com/${UPSTREAM_REPO}`;
 
 export default function HomePage() {
   return (

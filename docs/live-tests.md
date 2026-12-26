@@ -22,7 +22,7 @@ against real GitHub with a test account.
 - **Deploy first.** The connector and the new API settings must be live:
   follow the operator's setup runbook (kept in the private core repo, `docs/runbooks/agent-handoff-setup.md`), including
   its last step (checking the connector answers).
-- **A test GitHub account** that owns a fork of `verastd/forge-app`
+- **A test GitHub account** that owns a fork of `multyverz/forge-app`
   (`<login>/forge-app`); `<login>` below is that account. Use a test
   account rather than your own: agents will push to its fork and may open
   pull requests. Test 11 makes that fork itself (Get started), so it needs
@@ -74,7 +74,7 @@ reads credentials only from these variables and never prints one:
 
 Every `--go` spends the test account's plan or credits, and the agent
 really works: when the test is over, close any pull request it opened
-against `verastd/forge-app` without merging (comment "live test"), and
+against `multyverz/forge-app` without merging (comment "live test"), and
 delete its branch in the fork.
 
 **Switching a rail on.** On the API box, add the rail's id to
@@ -126,7 +126,7 @@ them off again until the test has passed.
 
 **Look at.** The session link, and the fork's Agents tab: which branch
 Copilot pushes to (the brief asks for `task/<issue-number>-<slug>`), whether it opens a
-pull request and where (in the fork, or against `verastd/forge-app`), and
+pull request and where (in the fork, or against `multyverz/forge-app`), and
 whose Copilot credits and Actions minutes it used. After part B, check that
 no GitHub token was stored: a dump of the state database
 (`sqlite3 <FORGE_STATE_DB_PATH> .dump`) must not contain `ghu_`. Check too
@@ -139,7 +139,7 @@ authorization: GitHub did not confirm the one-time token was revoked".
 work lands on the task branch, and part B shows "GitHub Copilot is working
 on it." with a session link, leaves no token behind and keeps working
 after the revocation. If Copilot can't open the pull request against
-`verastd/forge-app` from the fork, write it down: the task page's "When
+`multyverz/forge-app` from the fork, write it down: the task page's "When
 your agent has pushed its branch: open the pull request" link covers that
 last step, and "Opened a pull request FORGE can't see?" takes one opened
 from another branch.
@@ -188,7 +188,7 @@ rails. If only step 1 works, the idea is dead; write that down.
 
 **Questions.** Does a Jules session start on a fork? Where does
 `AUTO_CREATE_PR` open the pull request: in the fork, or against
-`verastd/forge-app`? Does Jules work on the branch FORGE names? Does a
+`multyverz/forge-app`? Does Jules work on the branch FORGE names? Does a
 session started through the API count against the daily limit (15 a day
 free)?
 
@@ -260,7 +260,7 @@ desktop app, too? Does the `forge` custom agent (`.agents/agents/forge.md`)
 see the FORGE tools?
 
 **You need.** Antigravity 2.0 signed in with a personal Google account,
-and the fork cloned on the same computer, in step with `verastd/forge-app`
+and the fork cloned on the same computer, in step with `multyverz/forge-app`
 so it has `.agents/mcp_config.json` (press Sync fork on GitHub first if the
 fork is older). The CLI (`agy`) and the IDE for the second half. The FORGE
 connector must be on (`mcp_connector`): the task page offers Antigravity
@@ -510,7 +510,7 @@ otherwise leave the default. Switch Test timers off before real use.
 
 **Questions.** Can FORGE's OAuth App, with a one-time `public_repo` token
 per press, do what the task page promises, as a real account: make the
-account's copy of `verastd/forge-app` (a fork), bring it up to date, make
+account's copy of `multyverz/forge-app` (a fork), bring it up to date, make
 the task's branch in it, and open the pull request from it in the
 account's name? What exactly does GitHub's approval page say, and does
 GitHub skip it after the first approval? Is every token revoked, and can
@@ -529,7 +529,7 @@ attestation, and does the task page then follow it like any other?
   one: on production, everyone who holds a task gets the three steps while
   those two settings are there.
 - The test account, signed in to FORGE with GitHub, with no fork of
-  `verastd/forge-app` yet (see Before you start), holding the selected task.
+  `multyverz/forge-app` yet (see Before you start), holding the selected task.
 - An agent that can push to the test account's repositories. Claude Code
   on the web with the test account's GitHub connected (test 4) is the
   simplest; any Open my agent rail will do.
@@ -552,9 +552,9 @@ attestation, and does the task page then follow it like any other?
    Your agent can work in it now.", and step 1 reads "Your copy is ready:
    <login>/forge-app, up to date just now." with the name linking to GitHub.
    On GitHub, `<login>/forge-app` exists, "forked from
-   verastd/forge-app", with `main` and the task's branch `task/<issue-number>-<slug>`
+   multyverz/forge-app", with `main` and the task's branch `task/<issue-number>-<slug>`
    and no other branch, and the branch's latest commit is the one at the
-   top of `verastd/forge-app`'s `main`. The task page's timeline ("Where
+   top of `multyverz/forge-app`'s `main`. The task page's timeline ("Where
    it is") has "FORGE set up your copy, <login>/forge-app, and the branch
    task/<issue-number>-<slug>."; signed out, that line isn't there.
 3. **GitHub asks once.** Press **Refresh your copy**. GitHub should send
@@ -563,7 +563,7 @@ attestation, and does the task page then follow it like any other?
    timeline has no second line.
 4. **Open my agent.** In step 2, "Your agent", press an Open my agent link.
    The brief it opens with says "Work in your copy, <login>/forge-app (a
-   fork of verastd/forge-app), on the branch task/<issue-number>-<slug>." and that "the
+   fork of multyverz/forge-app), on the branch task/<issue-number>-<slug>." and that "the
    person sends it for review from the task page". Ask the agent to do the
    task, commit to `task/<issue-number>-<slug>` in the copy and push, without opening a
    pull request. Keep the change small (it needn't finish the task), and
@@ -585,7 +585,7 @@ attestation, and does the task page then follow it like any other?
    on the task page: "Sent for review: pull request #N. Its checks show up
    below as they run."; step 3 links the pull request, the stage moves to
    *in checks*, and the timeline has "Sent for review: pull request #N."
-8. **The pull request.** On GitHub, against `verastd/forge-app` `main`:
+8. **The pull request.** On GitHub, against `multyverz/forge-app` `main`:
    - opened by the test account (its login and avatar, not FORGE's and not
      a bot's), from `<login>:task/<issue-number>-<slug>`, titled
      `[#<issue-number>] <task title>`, with edits by maintainers allowed;

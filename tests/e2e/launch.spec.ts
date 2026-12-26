@@ -369,7 +369,7 @@ test.describe('the hand-off helpers (lib/handoff.ts)', () => {
     expect(describeClaimError('already_claimed')).toBe('Someone claimed this one first. Have a look at the others.');
     expect(describeClaimError('claim_limit')).toContain('Finish or release one');
     expect(describeClaimError('internal_error')).toContain('nothing was changed');
-    expect(describeTaskError('invalid_pr_url')).toBe("That isn't a link to a pull request on verastd/forge-app.");
+    expect(describeTaskError('invalid_pr_url')).toBe("That isn't a link to a pull request on multyverz/forge-app.");
     expect(describeTaskError('pr_not_found')).toBe('GitHub has no pull request at that link.');
     expect(describeTaskError('not_your_pr')).toBe("That pull request comes from someone else's copy, not yours.");
     expect(describeTaskError('internal_error')).toBe("That didn't work, so nothing changed. Please try again.");
@@ -417,8 +417,8 @@ test.describe('the hand-off helpers (lib/handoff.ts)', () => {
     expect(safeHttpsUrl('https://user:pass@github.com/x')).toBeNull();
     expect(safeHttpsUrl('not a url')).toBeNull();
     expect(safeHttpsUrl(undefined)).toBeNull();
-    expect(safeHttpsUrl('https://github.com/verastd/forge-app/pull/3', ['github.com'])).toBe(
-      'https://github.com/verastd/forge-app/pull/3',
+    expect(safeHttpsUrl('https://github.com/multyverz/forge-app/pull/3', ['github.com'])).toBe(
+      'https://github.com/multyverz/forge-app/pull/3',
     );
     expect(safeHttpsUrl('https://github.com.evil.example/x', ['github.com'])).toBeNull();
   });

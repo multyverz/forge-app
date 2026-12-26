@@ -44,7 +44,12 @@ from urllib.parse import quote
 import httpx
 
 from forge_api.models import CheckRun, CheckRunStatus, CheckState, ForkStatus
-from forge_api.services.brief import UPSTREAM_REPO, is_valid_copy, is_valid_login
+from forge_api.services.brief import (
+    UPSTREAM_REPO,
+    is_upstream_repo,
+    is_valid_copy,
+    is_valid_login,
+)
 from forge_api.services.rail_adapters.base import (
     FORK_REPO_NAME,
     STATUS_TIMEOUT,
@@ -434,7 +439,7 @@ class _TTLCache:
 
 
 class GitHubReads:
-    """Cached, read-only GitHub REST calls about verastd/forge-app and its forks."""
+    """Cached, read-only GitHub REST calls about multyverz/forge-app and its forks."""
 
     def __init__(
         self,
@@ -646,7 +651,7 @@ class GitHubReads:
         return best_pull(self.find_pulls(login, branch))
 
     def search_pulls(self, login: str, task_id: int, since: datetime) -> list[PullRequest]:
-        """`login`'s pull requests on verastd/forge-app opened since `since` that name task
+        """`login`'s pull requests on multyverz/forge-app opened since `since` that name task
         `task_id` (`[#<id>]` in the title or "Closes #<id>" in the description), for a
         pull request from another branch. GitHub's search answers which ones (cached for
         60 s); the newest few are then read in full, since a search hit says nothing
@@ -719,7 +724,7 @@ class GitHubReads:
         return list(found) if isinstance(found, list) else []
 
     def fork(self, login: str) -> ForkStatus:
-        """Whether `<login>/forge-app` exists and is a fork of verastd/forge-app."""
+        """Whether `<login>/forge-app` exists and is a fork of multyverz/forge-app."""
         if not is_valid_login(login):
             return ForkStatus(exists=False)
 
@@ -737,7 +742,7 @@ class GitHubReads:
                 for parent in (raw.get("parent"), raw.get("source"))
                 if isinstance(parent, dict)
             }
-            if UPSTREAM_REPO.lower() not in upstreams:
+            if not any(is_upstream_repo(name) for name in upstreams):
                 return ForkStatus(exists=False)
             url = raw.get("html_url")
             return ForkStatus(

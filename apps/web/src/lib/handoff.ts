@@ -9,7 +9,15 @@
  * No React, no fetch: everything here is unit-tested on its own
  * (tests/e2e/launch.spec.ts, tests/e2e/repo-flow.spec.ts).
  */
-import { COPY_STEP, RAIL_REGISTRY, REPO_ACTION_ERRORS, START_RAILS, UPSTREAM_REPO, isStartRail } from '@forge/shared';
+import {
+  COPY_STEP,
+  RAIL_REGISTRY,
+  REPO_ACTION_ERRORS,
+  START_RAILS,
+  UPSTREAM_PATH_PATTERN,
+  UPSTREAM_REPO,
+  isStartRail,
+} from '@forge/shared';
 import type { BridgeStage, BridgeStatus, CredentialKind, Rail, RailMeta, StartRail, TaskDetail } from '@forge/shared';
 
 /** Where people connect their agent to FORGE once (unit W2's page). */
@@ -432,7 +440,7 @@ export function describeTaskError(failure: string | Failure, taskId?: number): s
   const { code, retryAfterSeconds } = asFailure(failure);
   switch (code) {
     case 'invalid_pr_url':
-      return "That isn't a link to a pull request on verastd/forge-app.";
+      return `That isn't a link to a pull request on ${UPSTREAM_REPO}.`;
     case 'pr_not_found':
       return 'GitHub has no pull request at that link.';
     case 'not_your_pr':
@@ -712,10 +720,13 @@ export function sentForReviewSentence(pr: number | undefined): string {
     : `Sent for review: pull request #${pr}. Its checks show up below as they run.`;
 }
 
-/** An upstream pull request's link and number: `https://github.com/verastd/forge-app/pull/<n>`. */
-const UPSTREAM_PULL = new RegExp(`^https://github\\.com/${UPSTREAM_REPO.replace('/', '\\/')}/pull/([1-9][0-9]{0,8})(?:[/?#]|$)`, 'i');
+/**
+ * An upstream pull request's link and number: `https://github.com/multyverz/forge-app/pull/<n>`,
+ * or the same pull request on the repository's legacy path (LEGACY_UPSTREAM_REPOS).
+ */
+const UPSTREAM_PULL = new RegExp(`^https://github\\.com/${UPSTREAM_PATH_PATTERN}/pull/([1-9][0-9]{0,8})(?:[/?#]|$)`, 'i');
 
-/** The status's pull request, if it is a plain https link to one on verastd/forge-app: its link and number. */
+/** The status's pull request, if it is a plain https link to one on multyverz/forge-app: its link and number. */
 export function upstreamPullRequest(status: Pick<BridgeStatus, 'prUrl'> | null): { url: string; number: number } | null {
   const url = safeHttpsUrl(status?.prUrl, ['github.com']);
   const match = url === null ? null : UPSTREAM_PULL.exec(url);
@@ -724,7 +735,7 @@ export function upstreamPullRequest(status: Pick<BridgeStatus, 'prUrl'> | null):
 
 /**
  * Whether a `?review=sent` (which any link can carry) is backed by the task's
- * status: it shows a pull request on verastd/forge-app, and the one named
+ * status: it shows a pull request on multyverz/forge-app, and the one named
  * when the query names one.
  */
 export function reviewSentBy(status: Pick<BridgeStatus, 'prUrl'> | null, pr: number | undefined): boolean {

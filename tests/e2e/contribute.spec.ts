@@ -357,7 +357,7 @@ test.describe('claiming with the practice account', () => {
     const handIn = page.locator('details', { has: page.getByText("Opened a pull request FORGE can't see?") });
     await expect(handIn).not.toHaveAttribute('open');
     await handIn.getByText("Opened a pull request FORGE can't see?").click();
-    await handIn.getByLabel("Your pull request's link").fill('https://github.com/verastd/forge-app/pull/77');
+    await handIn.getByLabel("Your pull request's link").fill('https://github.com/multyverz/forge-app/pull/77');
     await handIn.getByRole('button', { name: 'Hand it in' }).click();
     await expect(handIn.getByRole('alert')).toHaveText(
       "Practice accounts can't do that. Sign in with GitHub to do it for real.",

@@ -78,7 +78,7 @@ def json_response(status: int, body: Any, headers: dict[str, str] | None = None)
 
 @dataclass
 class FakeGitHub:
-    """api.github.com for verastd/forge-app and its forks, through httpx.MockTransport."""
+    """api.github.com for multyverz/forge-app and its forks, through httpx.MockTransport."""
 
     pulls: list[dict[str, Any]] = field(default_factory=list)
     checks: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
@@ -121,7 +121,7 @@ class FakeGitHub:
         body: str | None = None,
         created_at: str | None = None,
         owner_id: int | None = None,
-        base: str = "verastd/forge-app",
+        base: str = "multyverz/forge-app",
     ) -> dict[str, Any]:
         """A pull request from `login`'s fork, opened now (by `now`) unless `created_at`
         says otherwise. A merged or closed one closed when it was opened."""
@@ -131,7 +131,7 @@ class FakeGitHub:
         user = {"login": login, "id": owner_id or self.user_id(login)}
         pull = {
             "number": number,
-            "html_url": f"https://github.com/verastd/forge-app/pull/{number}",
+            "html_url": f"https://github.com/multyverz/forge-app/pull/{number}",
             "state": state,
             "title": title if title is not None else f"Pull request {number}",
             "body": body,
@@ -157,13 +157,13 @@ class FakeGitHub:
                 "name": name,
                 "status": status,
                 "conclusion": conclusion,
-                "html_url": f"https://github.com/verastd/forge-app/runs/{index}",
+                "html_url": f"https://github.com/multyverz/forge-app/runs/{index}",
                 "output": {"title": f"{name} said", "summary": f"details for {name}"},
             }
             for index, (name, status, conclusion) in enumerate(runs, start=1)
         ]
 
-    def add_fork(self, login: str, *, parent: str = "verastd/forge-app") -> None:
+    def add_fork(self, login: str, *, parent: str = "multyverz/forge-app") -> None:
         self.repos[f"{login}/forge-app".lower()] = {
             "full_name": f"{login}/forge-app",
             "fork": True,
@@ -182,7 +182,7 @@ class FakeGitHub:
         if self.fail_on is not None and self.fail_on in path:
             return json_response(500, {"message": "unavailable"})
         query = parse_qs(urlsplit(str(request.url)).query)
-        if path == "/repos/verastd/forge-app/pulls":
+        if path == "/repos/multyverz/forge-app/pulls":
             head = query.get("head", [""])[0]
             login, _, branch = head.partition(":")
             found = [
@@ -192,13 +192,13 @@ class FakeGitHub:
                 and pull["head"]["ref"] == branch
             ]
             return json_response(200, found)
-        if path.startswith("/repos/verastd/forge-app/pulls/"):
+        if path.startswith("/repos/multyverz/forge-app/pulls/"):
             number = int(path.rsplit("/", 1)[1])
             pull = next((item for item in self.pulls if item["number"] == number), None)
             return (
                 json_response(200, pull) if pull else json_response(404, {"message": "Not Found"})
             )
-        if path.startswith("/repos/verastd/forge-app/commits/") and path.endswith("/check-runs"):
+        if path.startswith("/repos/multyverz/forge-app/commits/") and path.endswith("/check-runs"):
             sha = path.split("/")[5]
             runs = self.checks.get(sha, [])
             return json_response(200, {"total_count": len(runs), "check_runs": runs})
@@ -209,14 +209,14 @@ class FakeGitHub:
             if repository is None:
                 return json_response(404, {"message": "Not Found"})
             return json_response(200, repository)
-        if path == "/repos/verastd/forge-app/contents/.github/forge-protocol.json":
+        if path == "/repos/multyverz/forge-app/contents/.github/forge-protocol.json":
             ref = query.get("ref", [""])[0]
             content = self.protocol_at.get(ref, self.protocol)
             if content is None or len(ref) != 40 or not all(c in "0123456789abcdef" for c in ref):
                 return json_response(404, {"message": "Not Found"})
             encoded = base64.b64encode(content).decode()
             return json_response(200, {"type": "file", "encoding": "base64", "content": encoded})
-        if path.startswith("/repos/verastd/forge-app/compare/main..."):
+        if path.startswith("/repos/multyverz/forge-app/compare/main..."):
             owner, _, branch = path.split("...", 1)[1].partition(":")
             ahead = self.aheads.get(f"{owner.lower()}:{branch}")
             if ahead is None:
@@ -230,7 +230,7 @@ class FakeGitHub:
         return json_response(404, {"message": "Not Found"})
 
     def search(self, q: str) -> dict[str, Any]:
-        """GET /search/issues for `repo:verastd/forge-app is:pr author:<login>
+        """GET /search/issues for `repo:multyverz/forge-app is:pr author:<login>
         created:>=<time>`: issue-shaped hits, newest first, without head or base."""
         terms = dict(term.split(":", 1) for term in q.split() if ":" in term)
         since = terms.get("created", "").removeprefix(">=")
@@ -245,7 +245,7 @@ class FakeGitHub:
                 "pull_request": {"html_url": pull["html_url"]},
             }
             for pull in self.pulls
-            if terms.get("repo") == "verastd/forge-app"
+            if terms.get("repo") == "multyverz/forge-app"
             and terms.get("is") == "pr"
             and pull["user"]["login"].lower() == terms.get("author", "").lower()
             and (

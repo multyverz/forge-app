@@ -20,7 +20,7 @@ from .bridge_helpers import OTHER, TEST_TASKS, USER, BridgeEnv, install_bridge
 from .conftest import FakeClock
 
 CSV_BRANCH = "task/1-polish-the-csv-export-in-the-data-app"
-PR_12 = "https://github.com/verastd/forge-app/pull/12"
+PR_12 = "https://github.com/multyverz/forge-app/pull/12"
 
 
 @pytest.fixture
@@ -343,7 +343,7 @@ def test_submit_task(env: BridgeEnv, client: TestClient, user_headers: dict[str,
     env.github.add_pull(13, USER.login, CSV_BRANCH, sha="7" * 40)
     env.clock.advance(61)
     handed = call(
-        "submit_task", {"task_id": 1, "pr_url": "https://github.com/verastd/forge-app/pull/13"}
+        "submit_task", {"task_id": 1, "pr_url": "https://github.com/multyverz/forge-app/pull/13"}
     )
     assert handed.structured is not None and handed.structured["stage"] == "in_checks"
     assert "get_check_results" in handed.text
@@ -354,10 +354,33 @@ def test_submit_task(env: BridgeEnv, client: TestClient, user_headers: dict[str,
     env.github.fail = 500
     assert (
         fails(
-            "submit_task", {"task_id": 1, "pr_url": "https://github.com/verastd/forge-app/pull/14"}
+            "submit_task", {"task_id": 1, "pr_url": "https://github.com/multyverz/forge-app/pull/14"}
         )
         == "GitHub can't be reached right now. Try again in a minute."
     )
+
+
+def test_submit_task_takes_a_legacy_path_link_and_answers_with_the_canonical_one(
+    env: BridgeEnv,
+) -> None:
+    pattern = re.compile(tool("submit_task").input_schema["properties"]["pr_url"]["pattern"])
+    assert pattern.search("https://github.com/multyverz/forge-app/pull/13")
+    assert pattern.search("https://github.com/verastd/forge-app/pull/13/")
+    assert not pattern.search("https://github.com/someone/forge-app/pull/13")
+    call("claim_task", {"task_id": 1})
+    env.github.add_pull(13, USER.login, CSV_BRANCH, sha="7" * 40)
+    handed = call(
+        "submit_task", {"task_id": 1, "pr_url": "https://github.com/verastd/forge-app/pull/13"}
+    )
+    assert handed.structured is not None and handed.structured["stage"] == "in_checks"
+    assert handed.structured["prUrl"] == "https://github.com/multyverz/forge-app/pull/13"
+    assert handed.text.startswith("Handed in https://github.com/multyverz/forge-app/pull/13 ")
+
+
+def test_the_connector_names_the_canonical_repository() -> None:
+    assert "multyverz/forge-app" in SERVER_INSTRUCTIONS and "verastd" not in SERVER_INSTRUCTIONS
+    for definition in TOOLS:
+        assert "verastd" not in definition.description, definition.name
 
 
 @pytest.mark.parametrize("bad", [None, True, 0, -3, "abc", 1.5, 10**12])

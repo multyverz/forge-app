@@ -260,7 +260,7 @@ export function ReviewStep({
   /** FORGE has set up the copy (`TaskDetail.copy`). */
   hasCopy: boolean;
   state: ReviewState;
-  /** The task's pull request on verastd/forge-app, once there is one. */
+  /** The task's pull request on multyverz/forge-app, once there is one. */
   pullRequest: { url: string; number: number } | null;
   /** A "Check again" read is in flight. */
   checking: boolean;

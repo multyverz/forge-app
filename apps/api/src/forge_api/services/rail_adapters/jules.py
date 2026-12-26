@@ -21,7 +21,7 @@ Not proven live (docs/live-tests.md, test 3):
   reference pages `sources/github-<owner>-<repo>`. FORGE matches on `githubRepo.owner`
   and `githubRepo.repo` and sends whatever `name` Jules listed.
 - That `workingBranch` is honoured on a fork, and where AUTO_CREATE_PR opens the pull
-  request (in the fork, or against verastd/forge-app).
+  request (in the fork, or against multyverz/forge-app).
 - That a 403 on session creation, after the key just listed sources, means the
   repository can't be used rather than a bad key.
 """

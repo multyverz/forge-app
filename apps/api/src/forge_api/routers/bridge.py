@@ -194,7 +194,7 @@ async def dispatch(request: Request, bridge: BridgeDep, user: User) -> DispatchR
     openapi_extra=_REPO_ACTION_BODY,
 )
 async def copy(request: Request, bridge: BridgeDep, user: User) -> CopyResult:
-    """Set up the holder's copy of verastd/forge-app and the task's branch in it, with
+    """Set up the holder's copy of multyverz/forge-app and the task's branch in it, with
     GitHub's one-time token for this one action (Phase 7 contract §3). The web server only."""
     parsed = bridge_service.parse_repo_action(await _read_capped(request, MAX_REPO_ACTION_BODY))
     return await run_in_threadpool(bridge.copy, user, parsed)

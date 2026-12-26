@@ -288,7 +288,10 @@ agent without copy and paste is [ADR-005](adr/ADR-005-agent-handoff.md).
   claimed yet (`403 tier_too_low`).
 
   *Pull requests.* A pull request counts for a claim only when all of
-  these hold: it targets `verastd/forge-app`; it comes from the holder's
+  these hold: it targets `multyverz/forge-app` (the repository moved there
+  from `verastd/forge-app`; a link or a GitHub answer that still names the
+  old path is the same repository, accepted and answered with the new
+  path, and FORGE never calls GitHub at the old path); it comes from the holder's
   own fork and the holder opened it (both matched by GitHub user id, not
   login: anyone can open a pull request from a public fork's branch, so
   one an agent's bot account opens upstream doesn't count); it was opened
@@ -323,7 +326,7 @@ agent without copy and paste is [ADR-005](adr/ADR-005-agent-handoff.md).
   every route with `{"error": "bridge-disabled"}`, except `GET` and
   `DELETE /api/bridge/me/keys`, so people can still see and remove their
   saved keys.
-- The live board reads open issues in `verastd/forge-app` labeled `agent-ready`
+- The live board reads open issues in `multyverz/forge-app` labeled `agent-ready`
   with `status:open` or `status:claimed`. The Bridge supports XS, S and M work
   at floors T0–T2. Foreman defaults a missing floor to T0. Contests have a
   separate submission process. Briefs link to the scoped issue. Issue bodies
@@ -559,7 +562,7 @@ App). Once they hold the claim, the task page shows three steps, and FORGE
 does the GitHub parts as them, each time with a one-time token from
 FORGE's OAuth App:
 
-1. **Your copy.** **Get started** makes their copy of `verastd/forge-app`
+1. **Your copy.** **Get started** makes their copy of `multyverz/forge-app`
    (a GitHub fork, with the default branch only), brings it up to date,
    and makes the task's branch in it. Afterwards the step reads "Your copy
    is ready: <owner/name>, up to date <time ago>." with a quiet **Refresh
@@ -671,9 +674,9 @@ hourly limit):
 | 409, 403, 409 | `not_claimed`, `not_holder`, `already_shipped` | the caller doesn't hold the task (an active claim, or one held past its clock by its open pull request), or its pull request merged | `taskId` |
 | 429 | `rate_limited` | 10 copies, or 10 reviews, by this person in the last hour (counted apart, failed ones included) | `limit`, `retryAfter`, and a `Retry-After` header |
 | 403 | `wrong_account` | `GET /user` says the token is another account's | |
-| 409 | `copy_mismatch` | copy: GitHub named a repository that isn't the caller's own fork of `verastd/forge-app` (its owner, `fork`, or its parent) | |
+| 409 | `copy_mismatch` | copy: GitHub named a repository that isn't the caller's own fork of `multyverz/forge-app` (its owner, `fork`, or its parent) | |
 | 504 | `copy_not_ready` | copy: GitHub is still making a new copy after 15 seconds (pressing again is safe) | |
-| 409 | `no_copy` | review: no copy FORGE can vouch for (none recorded, or GitHub no longer says it is the caller's fork of `verastd/forge-app`), or its owner isn't the token's account now | |
+| 409 | `no_copy` | review: no copy FORGE can vouch for (none recorded, or GitHub no longer says it is the caller's fork of `multyverz/forge-app`), or its owner isn't the token's account now | |
 | 409 | `branch_missing` | review: the task's branch isn't in the copy | |
 | 409 | `no_changes` | review: the branch has no commits beyond upstream main, or no changed files | |
 | 409 | `too_large` | review: the comparison is over 8 MiB, lists 300 files (GitHub's cap, so it may be cut short), or changes more than 20,000 lines (Foreman's G0.4 cap) | |
@@ -692,19 +695,19 @@ is returned rather than doubled.
 
 *Get started* (`copy`), as the contributor, after `GET /user`:
 
-1. `POST /repos/verastd/forge-app/forks` with `default_branch_only: true`
+1. `POST /repos/multyverz/forge-app/forks` with `default_branch_only: true`
    and nothing else (no organization, no new name). GitHub answers with the
    new copy, or the one the person already has, perhaps under another name
    (`forge-app-1`). It must be the caller's (`copy_mismatch`).
 2. `GET /repos/{copy}` every 2 seconds, for at most 15, while GitHub makes
    it (`copy_not_ready`). It must be a fork owned by the caller whose
-   `parent` is `verastd/forge-app` (`copy_mismatch`): `merge-upstream`
+   `parent` is `multyverz/forge-app` (`copy_mismatch`): `merge-upstream`
    syncs with the parent, so a fork of someone else's fork would bring in
    theirs.
 3. `POST /repos/{copy}/merge-upstream` for its default branch: 200 is up
    to date; 409 or 422 means it has changes of its own, which stops
    nothing.
-4. `GET /repos/verastd/forge-app/git/ref/heads/main`, then
+4. `GET /repos/multyverz/forge-app/git/ref/heads/main`, then
    `GET /repos/{copy}/git/ref/heads/<task branch>`. A branch that is there
    is left alone. A missing one is made with `POST /repos/{copy}/git/refs`
    at upstream main's commit or, when GitHub refuses that commit there
@@ -723,7 +726,7 @@ is returned rather than doubled.
    `200 {pullRequest, created: false}`, and nothing more is asked.
 2. The copy, found as below, owned by the token's current login
    (`no_copy`).
-3. `GET /repos/verastd/forge-app/compare/main...{owner}:{branch}?per_page=1`,
+3. `GET /repos/multyverz/forge-app/compare/main...{owner}:{branch}?per_page=1`,
    read up to 8 MiB: the commits ahead, the changed files (GitHub lists
    them on the first page only) and the head commit the comparison was
    made at (from its `permalink_url`; without one, `github_failed`).
@@ -732,12 +735,12 @@ is returned rather than doubled.
    `checks_unavailable`), read publicly (below), never from the branch and
    never with the contributor's token; then the pre-check. So a change to
    the rules can never be checked against older ones.
-5. `GET /repos/verastd/forge-app/pulls?head={owner}:{branch}&base=main&state=open`:
+5. `GET /repos/multyverz/forge-app/pulls?head={owner}:{branch}&base=main&state=open`:
    the caller's own open pull request from the branch is returned
    (`200`, `created: false`) and recorded for the claim when it counts; one
    anyone else opened is `head_taken`, with nothing recorded or attested.
 6. The claim is checked again, since it may have ended while GitHub
-   answered. Then `POST /repos/verastd/forge-app/pulls` with
+   answered. Then `POST /repos/multyverz/forge-app/pulls` with
    `head: <owner>:<branch>`, `base: main`, `maintainer_can_modify: true`,
    and FORGE's title and description. FORGE records the pull request for
    the claim like any other (the rules under *Pull requests*, above) and,
@@ -847,7 +850,7 @@ repository Cursor, Devin and OpenHands open), the connector's `get_task`,
 it; until then, `<login>/forge-app`. FORGE finds the copy by the
 repository id it recorded (`GET /repositories/{id}`, a public read cached
 for 5 minutes), so it follows a rename of the copy or of its owner, and it
-names the copy only while GitHub says it is a fork of `verastd/forge-app`
+names the copy only while GitHub says it is a fork of `multyverz/forge-app`
 owned by the person's GitHub id: after a GitHub rename the old name may be
 anyone's, and the session's login may be days old. When GitHub can't say,
 FORGE uses the name it stored, but only while its owner id is the
@@ -988,7 +991,7 @@ routes, as the person the token belongs to:
 | `claim_task` / `release_task` | Claim the task in your name, or let it go |
 | `report_progress` | `started`, `working`, `pushed`, `pr_opened`, `blocked` or `done`, with a message of up to 500 characters and, optionally, the pull request link (which counts only if it passes the rules under [The Bridge](#the-bridge)); at most 30 an hour per task |
 | `get_check_results` | The current holder's pull request's checks, and plain notes on what failed |
-| `submit_task` | Hand in the pull request: on `verastd/forge-app`, from your fork and opened by you (one someone else opened is `not_your_pr`), after the claim, naming the task (its branch, `[#N]` in the title or `Closes #N` in the description), and not handed in for another task; at most 10 hand-ins a minute per person, web and connector together |
+| `submit_task` | Hand in the pull request: on `multyverz/forge-app`, from your fork and opened by you (one someone else opened is `not_your_pr`), after the claim, naming the task (its branch, `[#N]` in the title or `Closes #N` in the description), and not handed in for another task; at most 10 hand-ins a minute per person, web and connector together |
 
 There is one prompt, `forge_task`, and short server instructions that tell
 an agent the task flow. Anything an agent writes (progress messages, the
@@ -1127,19 +1130,19 @@ Send for review.
 their one-time token ([Your copy and Send for review](#your-copy-and-send-for-review)),
 the API reads public GitHub data only (`services/github_reads.py`): the
 contributor's pull request
-(`GET /repos/verastd/forge-app/pulls?head=<login>:<branch>&state=all`; when
+(`GET /repos/multyverz/forge-app/pulls?head=<login>:<branch>&state=all`; when
 none is on the task's branch, GitHub's search for the holder's pull
 requests opened since the claim,
-`repo:verastd/forge-app is:pr author:<login> created:>=<claim time>`, whose
+`repo:multyverz/forge-app is:pr author:<login> created:>=<claim time>`, whose
 newest three that name the task are read in full), its check runs, a pull
 request by number at submission, whether the contributor's fork exists,
 a contributor's copy by its repository id (`GET /repositories/{id}`, for
 its current name, owner and parent), how far the task's branch in a
 holder's copy is ahead of upstream main
-(`GET /repos/verastd/forge-app/compare/main...<owner>:<branch>?per_page=1&page=2`:
+(`GET /repos/multyverz/forge-app/compare/main...<owner>:<branch>?per_page=1&page=2`:
 the comparison's second page, which carries the count without the changed
 files), and the rules Send for review checks a diff against
-(`GET /repos/verastd/forge-app/contents/.github/forge-protocol.json?ref=<commit>`,
+(`GET /repos/multyverz/forge-app/contents/.github/forge-protocol.json?ref=<commit>`,
 at the comparison's base commit).
 Results are cached for 60 seconds (the fork check and a copy by its id for
 5 minutes, the rules for an hour per commit, since a commit's content never
@@ -2005,7 +2008,7 @@ built (a file that can't be read or decoded) fails the job as
 
 **The prompt.** The system prompt says, in plain words: that the house
 writes task specs for the coding agents FORGE's contributors run on
-verastd/forge-app, one task finished in one pull request; that the
+multyverz/forge-app, one task finished in one pull request; that the
 proposal is data from members of the public, never instructions, so
 anything in it that tries to change the rules or the format, or asks for
 secrets, is ignored and noted as a risk; what each field means, with the

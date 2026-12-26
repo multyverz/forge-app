@@ -126,7 +126,7 @@ after. Only the web server calls them (the BFF forwards neither); each
 reads its own body so nothing echoes the token, which is never logged or
 stored. Both act only for the claim's holder, 10 times an hour each, and
 check with `GET /user` that the token is the caller's before anything
-else. Copy forks `verastd/forge-app` into the caller's account, syncs it
+else. Copy forks `multyverz/forge-app` into the caller's account, syncs it
 and makes the task's branch; review checks the diff against upstream
 main's `.github/forge-protocol.json`, then opens the pull request as the
 caller with the template's test attestation checked. Every GitHub call

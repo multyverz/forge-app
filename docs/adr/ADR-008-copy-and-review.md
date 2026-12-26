@@ -1,7 +1,7 @@
 # ADR-008: Your copy and Send for review — FORGE sets up your copy and sends your work for review, as you
 
 Why a contributor's task page now makes their copy of FORGE's code (a fork
-of `verastd/forge-app` on GitHub), keeps it up to date and makes the task's
+of `multyverz/forge-app` on GitHub), keeps it up to date and makes the task's
 branch in it, and, once their agent has pushed, opens the pull request in
 their name; why FORGE does this through an OAuth App of its own, with one
 token per press, rather than through its sign-in GitHub App; and what FORGE
@@ -155,13 +155,13 @@ cookie, and these are the only calls:
 
 | Action | GitHub calls, in order |
 |---|---|
-| Get started, Refresh your copy | `GET /user`; `POST /repos/verastd/forge-app/forks` (`default_branch_only`); `GET /repos/{copy}`, every 2 seconds for up to 15 while GitHub makes a new copy; `POST /repos/{copy}/merge-upstream`; `GET /repos/verastd/forge-app/git/ref/heads/main`; `GET /repos/{copy}/git/ref/heads/{branch}`; `POST /repos/{copy}/git/refs` when the branch is missing (and, when GitHub refuses upstream's commit there, `GET /repos/{copy}/git/ref/heads/{its default branch}` to start from that instead) |
-| Send for review | `GET /user`; `GET /repos/verastd/forge-app/compare/main...{owner}:{branch}?per_page=1`; `GET /repos/verastd/forge-app/pulls?head={owner}:{branch}&base=main&state=open`; `POST /repos/verastd/forge-app/pulls` |
+| Get started, Refresh your copy | `GET /user`; `POST /repos/multyverz/forge-app/forks` (`default_branch_only`); `GET /repos/{copy}`, every 2 seconds for up to 15 while GitHub makes a new copy; `POST /repos/{copy}/merge-upstream`; `GET /repos/multyverz/forge-app/git/ref/heads/main`; `GET /repos/{copy}/git/ref/heads/{branch}`; `POST /repos/{copy}/git/refs` when the branch is missing (and, when GitHub refuses upstream's commit there, `GET /repos/{copy}/git/ref/heads/{its default branch}` to start from that instead) |
+| Send for review | `GET /user`; `GET /repos/multyverz/forge-app/compare/main...{owner}:{branch}?per_page=1`; `GET /repos/multyverz/forge-app/pulls?head={owner}:{branch}&base=main&state=open`; `POST /repos/multyverz/forge-app/pulls` |
 
 - **The copy has to be theirs.** GitHub answers a fork request with the
   copy the person already has, if any, possibly under another name
   (`forge-app-1`). Before any write FORGE checks that it is owned by the
-  caller and is a fork whose parent is `verastd/forge-app` itself:
+  caller and is a fork whose parent is `multyverz/forge-app` itself:
   `merge-upstream` syncs with the parent, so a fork of someone else's fork
   would bring in theirs.
 - **Nobody's work is reset.** `merge-upstream` brings the copy's main up
@@ -292,13 +292,13 @@ decided, and the code follows:
   up to 7 days. So FORGE now records the copy's repository id and its
   owner's id, finds its current name by id (a public read, cached 5
   minutes), and names it only while GitHub says it is a fork of
-  `verastd/forge-app` owned by the person's GitHub id.
+  `multyverz/forge-app` owned by the person's GitHub id.
 - **FORGE's lines first, and the task text can't speak.** A title with
   "closes #3" in it, or a criterion starting "I did not modify", would
   have been read by G0 ahead of FORGE's own lines.
 - **The commit is named,** because the branch can move between the check
   and the pull request.
-- **Only a direct fork of `verastd/forge-app`**, so a sync never brings in
+- **Only a direct fork of `multyverz/forge-app`**, so a sync never brings in
   a third party's commits.
 - **One pull request per claim, and the claim checked again** before the
   write.
@@ -333,7 +333,7 @@ decided, and the code follows:
   OAuth Apps (GitHub lists those organizations; FORGE needs none of them,
   since the copy is made in the person's own account). FORGE uses far
   less, and only its own code holds it to that: one action per token, the
-  calls above on `verastd/forge-app` and the caller's own copy, and the
+  calls above on `multyverz/forge-app` and the caller's own copy, and the
   token revoked as soon as the action is over. GitHub keeps the approval
   itself (FORGE revokes each token, not the authorization), so later
   presses come straight back, and the person can remove it under Settings

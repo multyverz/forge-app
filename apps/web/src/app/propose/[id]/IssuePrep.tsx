@@ -3,7 +3,7 @@
 /**
  * "Prepare the GitHub issue", in the admin panel while a passed proposal waits
  * to be published. Publish on a live build needs one open issue in
- * verastd/forge-app labelled `forge-proposal:<id>`, with size, tier floor and
+ * multyverz/forge-app labelled `forge-proposal:<id>`, with size, tier floor and
  * bounty labels that match the saved draft. This writes that issue from the
  * saved draft and the house's scope (`lib/publish-issue`), and opens GitHub's
  * new-issue form filled with it, so the admin checks it there and submits.
@@ -70,7 +70,7 @@ export function IssuePrep({ proposalId, draft, spec }: { proposalId: number; dra
         Prepare the GitHub issue
       </h3>
       <p className="muted">
-        Publishing needs one open issue in verastd/forge-app labelled <code>forge-proposal:{proposalId}</code>, with labels
+        Publishing needs one open issue in multyverz/forge-app labelled <code>forge-proposal:{proposalId}</code>, with labels
         that match the saved draft. This is written from the saved draft and the house&apos;s scope: open GitHub&apos;s form,
         check it, and submit it there. Then come back and publish. It is public once you submit it.
       </p>

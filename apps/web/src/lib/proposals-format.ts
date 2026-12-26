@@ -684,7 +684,7 @@ export function describeProposalError(
     case 'tier_not_open':
       return "Tiers above T0 aren't open yet, so publish it as T0. Nothing changed.";
     case 'proposal_issue_required':
-      return 'A maintainer must label exactly one open, agent-ready issue in verastd/forge-app with forge-proposal: followed by this proposal number, then publish again.';
+      return 'A maintainer must label exactly one open, agent-ready issue in multyverz/forge-app with forge-proposal: followed by this proposal number, then publish again.';
     case 'proposal_issue_mismatch':
       return 'Match the upstream issue’s size, tier floor and bounty labels to this draft, then publish again.';
     case 'proposal_issue_in_use':

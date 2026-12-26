@@ -337,7 +337,7 @@ class RailList(BaseModel):
 
 
 class RepoCopy(BaseModel):
-    """The contributor's copy of verastd/forge-app: the GitHub fork FORGE set up (or found)
+    """The contributor's copy of multyverz/forge-app: the GitHub fork FORGE set up (or found)
     for them on "Get started" (Phase 7 contract §3)."""
 
     fullName: str  # owner/name: maya/forge-app, or another name such as maya/forge-app-1
@@ -359,14 +359,14 @@ class TaskDetail(BaseModel):
     branch: str
     brief: str
     copy_: RepoCopy | None = Field(default=None, alias="copy")  # holder only
-    # Holder only: the task's branch in their copy is ahead of verastd/forge-app main and
+    # Holder only: the task's branch in their copy is ahead of multyverz/forge-app main and
     # no open (or merged) pull request is known for the claim. Absent when unknown.
     canSendForReview: bool | None = None
     viewerHoldsClaim: bool | None = None
 
 
 class ForkStatus(BaseModel):
-    """GET /api/bridge/me/fork: whether the caller has a fork of verastd/forge-app."""
+    """GET /api/bridge/me/fork: whether the caller has a fork of multyverz/forge-app."""
 
     exists: bool
     url: str | None = None
@@ -394,7 +394,7 @@ class CopyResult(BaseModel):
     synced: bool  # False: the copy has changes of its own, so its main wasn't updated
     branchCreated: bool  # False: the branch was already there and was left alone
     # False only when FORGE made the branch from the copy's own main, because GitHub
-    # refused verastd/forge-app's latest main.
+    # refused multyverz/forge-app's latest main.
     branchFromLatest: bool
 
 
