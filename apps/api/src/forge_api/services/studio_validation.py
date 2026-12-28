@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import json
 import logging
 import os
 import re
@@ -77,10 +78,8 @@ def verify(data: Doc, envelope: Doc) -> Doc:
             "pins": {k: m[k] for k in PINS},
             "profileImplementationDigest": r["validationProfileDigest"],
         }
+        settings: Doc = json.loads(data["source"]["src/match.json"]) if multiplayer else {}
         if multiplayer and body.get("status") == "passed":
-            import json
-
-            settings = json.loads(data["source"]["src/match.json"])
             expected["capabilities"] = ["multiplayer.room.match"]
             if settings.get("persistScores") is True:
                 expected["capabilities"].append("multiplayer.persistence.scores")
