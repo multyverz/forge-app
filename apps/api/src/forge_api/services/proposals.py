@@ -112,6 +112,7 @@ from forge_api.services import issue_writer
 from forge_api.services.bridge import clean_text, iso
 from forge_api.services.brief import slugify
 from forge_api.services.errors import ApiError
+from forge_api.services.github_reads import GitHubUnavailable
 from forge_api.services.identity import Identity, admin_ids
 from forge_api.services.members import current_time, from_db, member_subs, recent_members, to_db
 from forge_api.services.notifications import notify
@@ -1042,9 +1043,25 @@ class Proposals:
             "ON m.id = t.proposal_id WHERE m.state = 'building' ORDER BY t.task_id"
         )
         for row in building:
-            if bridge_service.task_merged(self.db, row["task_id"]) and self.ship(row["task_id"]):
+            task_id = row["task_id"]
+            if (bridge_service.task_merged(self.db, task_id)
+                    or self._merged_on_github(task_id)) and self.ship(task_id):
                 applied += 1
         return applied
+
+    @staticmethod
+    def _merged_on_github(task_id: int) -> bool:
+        """Whether a live board's issue for the task was completed by a merged pull
+        request. The Bridge records a merge only through a lease it knows, so a merge made
+        while Foreman was out of reach (or on a deployment without Foreman, like staging)
+        never reached it; GitHub still says the work shipped. This only moves the
+        proposal: contributor credit stays with the Bridge's own record."""
+        if not isinstance(bridge_service.get_task_source(), bridge_service.GitHubTaskSource):
+            return False
+        try:
+            return bridge_service.get_github_reads().closing_merged_pull(task_id) is not None
+        except GitHubUnavailable:
+            return False
 
     def _apply(self, row: Row, result: Advance) -> int:
         """Persist `result` for the proposal read as `row`, inside the caller's transaction:

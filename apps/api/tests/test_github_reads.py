@@ -561,3 +561,81 @@ def test_the_search_skips_hits_that_are_not_pull_requests() -> None:
         transport=httpx.MockTransport(lambda request: json_response(200, {"items": items}))
     )
     assert GitHubReads(client=client, env={}).search_pulls(LOGIN, 1, SINCE) == []
+
+
+# --- the merged pull request that completed an issue -----------------------------------
+
+
+def _closing_reads(
+    issue: dict[str, Any], timeline: list[Any], pulls: dict[int, Any]
+) -> GitHubReads:
+    repo = github_reads.UPSTREAM_REPO
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == f"/repos/{repo}/issues/90":
+            return httpx.Response(200, json=issue)
+        if path == f"/repos/{repo}/issues/90/timeline":
+            return httpx.Response(200, json=timeline)
+        for number, pull in pulls.items():
+            if path == f"/repos/{repo}/pulls/{number}":
+                return httpx.Response(200, json=pull)
+        return httpx.Response(404, json={})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=False)
+    return GitHubReads(client=client, env={})
+
+
+def _pull_json(number: int, *, merged: bool, body: str, base: str | None = None) -> dict[str, Any]:
+    return {
+        "number": number, "state": "closed", "merged": merged,
+        "merged_at": "2026-12-28T10:28:37Z" if merged else None,
+        "title": "Docs fix", "body": body,
+        "head": {"sha": "a" * 40, "ref": "task/90-x",
+                 "repo": {"owner": {"login": "verastd", "id": 320311834}}},
+        "base": {"ref": "main", "repo": {"full_name": base or github_reads.UPSTREAM_REPO}},
+        "user": {"id": 320311834},
+    }
+
+
+def _mention(number: int, repo: str | None = None) -> dict[str, Any]:
+    return {"event": "cross-referenced", "source": {"issue": {
+        "number": number, "pull_request": {},
+        "repository": {"full_name": repo or github_reads.UPSTREAM_REPO},
+    }}}
+
+
+CLOSED = {"number": 90, "state": "closed", "state_reason": "completed", "title": "t"}
+
+
+def test_closing_merged_pull_finds_the_merge_that_completed_the_issue() -> None:
+    reads = _closing_reads(
+        CLOSED,
+        [{"event": "labeled"}, _mention(88), _mention(91), _mention(91)],
+        {88: _pull_json(88, merged=False, body="Closes #90"),
+         91: _pull_json(91, merged=True, body="Fixes #90")},
+    )
+    pull = reads.closing_merged_pull(90)
+    assert pull is not None and pull.number == 91 and pull.merged
+
+
+@pytest.mark.parametrize(("issue", "timeline", "pulls"), [
+    ({**CLOSED, "state": "open"}, [_mention(91)],
+     {91: _pull_json(91, merged=True, body="Closes #90")}),
+    ({**CLOSED, "state_reason": "not_planned"}, [_mention(91)],
+     {91: _pull_json(91, merged=True, body="Closes #90")}),
+    (CLOSED, [_mention(91)], {91: _pull_json(91, merged=True, body="Closes #12")}),
+    (CLOSED, [_mention(91, "someone/else")], {91: _pull_json(91, merged=True, body="Closes #90")}),
+    (CLOSED, [_mention(91)], {91: _pull_json(91, merged=True, body="Closes #90", base="a/b")}),
+    (CLOSED, [], {}),
+])
+def test_closing_merged_pull_needs_a_completed_issue_and_its_own_merged_pull(
+    issue: dict[str, Any], timeline: list[Any], pulls: dict[int, Any],
+) -> None:
+    assert _closing_reads(issue, timeline, pulls).closing_merged_pull(90) is None
+
+
+def test_closing_merged_pull_fails_soft_on_a_bad_timeline() -> None:
+    reads = _closing_reads(CLOSED, {"not": "a list"}, {})  # type: ignore[arg-type]
+    with pytest.raises(GitHubUnavailable):
+        reads.closing_merged_pull(90)

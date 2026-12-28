@@ -76,6 +76,10 @@ COMPARE_TTL_SECONDS = 60.0
 #: The rules are read at one commit, whose content never changes: kept for an hour.
 RULES_TTL_SECONDS = 3600.0
 REPOSITORY_TTL_SECONDS = 300.0
+#: How long a closed issue's merged pull request is remembered; it can't change.
+CLOSING_PULL_TTL_SECONDS = 600.0
+#: At most this many pull requests that mention an issue are read to find its merge.
+CLOSING_PULL_CANDIDATES = 10
 #: Where upstream declares its protocol rules, and the most of it FORGE reads.
 PROTOCOL_PATH = ".github/forge-protocol.json"
 PROTOCOL_MAX_BYTES = 256 * 1024
@@ -687,6 +691,53 @@ class GitHubReads:
         hits = found if isinstance(found, list) else []
         numbers = [number for number, refs in hits if task_id in refs][:SEARCH_CANDIDATES]
         return [pull for pull in map(self.pull, numbers) if pull is not None]
+
+    def closing_merged_pull(self, number: int) -> PullRequest | None:
+        """The merged upstream pull request that completed issue #`number`, or None: the
+        issue must be closed as completed, and the pull request merged into this repo,
+        naming the issue (title `[#n]` or a closing link). Read from the issue's timeline,
+        which lists the pull requests that mention it; each candidate is then read itself."""
+        issue = self.governed_issue(number)
+        if issue is None or issue.get("state") != "closed":
+            return None
+        if issue.get("state_reason") not in (None, "completed"):
+            return None
+
+        def fetch() -> list[int]:
+            response = self._get_issue(
+                f"/repos/{UPSTREAM_REPO}/issues/{number}/timeline", {"per_page": "100"}
+            )
+            if response.status == 404:
+                return []
+            if response.status != 200:
+                raise GitHubUnavailable("Task timeline unavailable")
+            events = self._json(response)
+            if not isinstance(events, list):
+                raise GitHubUnavailable("Invalid task timeline")
+            found: list[int] = []
+            for event in events:
+                if not isinstance(event, dict) or event.get("event") != "cross-referenced":
+                    continue
+                source = event.get("source")
+                ref = source.get("issue") if isinstance(source, dict) else None
+                if not isinstance(ref, dict) or not isinstance(ref.get("pull_request"), dict):
+                    continue
+                repo = ref.get("repository")
+                name = repo.get("full_name") if isinstance(repo, dict) else None
+                if not isinstance(name, str) or not is_upstream_repo(name):
+                    continue
+                pr = _positive_int(ref.get("number"))
+                if pr is not None and pr not in found:
+                    found.append(pr)
+            return found[:CLOSING_PULL_CANDIDATES]
+
+        cached = self._cached(("closing_pulls", str(number)), CLOSING_PULL_TTL_SECONDS, fetch)
+        for candidate in sorted(cached if isinstance(cached, list) else []):
+            pull = self.pull(candidate)
+            if (pull is not None and pull.merged and number in pull.refs
+                    and is_upstream_repo(pull.base_repo)):
+                return pull
+        return None
 
     def pull(self, number: int) -> PullRequest | None:
         """Upstream pull request #`number`, or None when it doesn't exist (cached for

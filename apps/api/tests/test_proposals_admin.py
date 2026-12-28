@@ -493,6 +493,43 @@ def test_a_merge_the_hook_missed_is_caught_up(
     assert floor.kinds(proposal_id).count("shipped") == 1
 
 
+def test_a_merge_only_github_saw_ships_the_proposal(
+    floor: Floor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Staging has no Foreman, so the Bridge never records the merge of a proposal's task.
+    On a live board the ticker asks GitHub instead; it ships the proposal and credits nobody."""
+    proposal_id = published(floor)
+    floor.tick()
+    assert floor.state(proposal_id) == "building"
+    monkeypatch.setattr(bridge_service, "get_task_source", bridge_service.GitHubTaskSource)
+    asked: list[int] = []
+
+    def closing(number: int) -> object:
+        asked.append(number)
+        return object() if number == 10001 else None
+
+    monkeypatch.setattr(bridge_service.get_github_reads(), "closing_merged_pull", closing)
+    floor.tick()
+    assert floor.state(proposal_id) == "shipped" and asked == [10001]
+    assert floor.db().query_one("SELECT COUNT(*) AS n FROM bridge_merges") == {"n": 0}
+    floor.tick()
+    assert floor.kinds(proposal_id).count("shipped") == 1
+
+
+def test_github_out_of_reach_leaves_the_proposal_building(
+    floor: Floor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    proposal_id = published(floor)
+    monkeypatch.setattr(bridge_service, "get_task_source", bridge_service.GitHubTaskSource)
+
+    def down(number: int) -> object:
+        raise bridge_service.GitHubUnavailable("GitHub didn't answer")
+
+    monkeypatch.setattr(bridge_service.get_github_reads(), "closing_merged_pull", down)
+    floor.tick()
+    assert floor.state(proposal_id) == "building"
+
+
 def test_a_failing_hook_never_undoes_the_merge(
     floor: Floor,
     board: BridgeEnv,
