@@ -191,6 +191,28 @@ def test_unmapped_legacy_claim_and_offline_authority_fail_closed(
         tools.claim(USER, 10001)
 
 
+def test_board_lists_a_claimed_task_when_foreman_is_unreachable(
+    client: TestClient, live: Authority, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reads = svc.get_github_reads()
+    taken, free = issue(81, "status:claimed"), issue(82)
+    taken["labels"] = [label for label in taken["labels"] if label["name"] != "status:open"]
+    monkeypatch.setattr(reads, "governed_issues", lambda: [taken, free])
+    monkeypatch.setattr(reads, "governed_issue", lambda n: {81: taken, 82: free}.get(n))
+    monkeypatch.delenv("FORGE_FOREMAN_URL")
+    reply = client.get("/api/bridge/tasks")
+    assert reply.status_code == 200
+    cards = {card["id"]: card for card in reply.json()["tasks"]}
+    assert cards[81]["status"] == "claimed"
+    assert cards[81].get("claimedBy") is None and cards[81].get("leaseEndsAt") is None
+    assert cards[82]["status"] == "open"
+    assert not live.calls
+    # Claiming still fails closed: only the board degrades.
+    tools = svc.Bridge.for_tools(svc.get_lease_store().db)
+    with pytest.raises(ApiError, match="authority_unavailable"):
+        tools.claim(USER, 82)
+
+
 def test_legacy_merged_claim_keeps_its_credit_and_history_without_write_access(
     live: Authority, clock: FakeClock,
 ) -> None:

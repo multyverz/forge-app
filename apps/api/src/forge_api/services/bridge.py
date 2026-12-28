@@ -1848,6 +1848,14 @@ class Bridge:
                         if exc.payload["error"] == "already_shipped":
                             cards.append((task, self._card(task, lease, now)))
                             continue
+                        if exc.payload["error"] == "authority_unavailable":
+                            # Foreman can't be asked (unset on staging, or briefly down):
+                            # the issue's own label still says the task is taken, so
+                            # list it as claimed with no holder or clock instead of
+                            # failing the whole board for one lookup.
+                            cards.append((task, task.to_card().model_copy(
+                                update={"status": "claimed"})))
+                            continue
                         if exc.payload["error"] not in ("claim_reconciliation_required",
                                                        "task_unlinked"):
                             raise
