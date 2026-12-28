@@ -1939,7 +1939,27 @@ class Bridge:
         task = self.task(task_id)
         copy = self.copy_of(identity)
         branch = branch_name(task.id, task.title)
-        lease = self.confirmed_lease(task.id)
+        try:
+            lease = self.confirmed_lease(task.id)
+        except ApiError as exc:
+            if exc.payload["error"] != "authority_unavailable":
+                raise
+            # Foreman can't be asked (unset on staging, or briefly down): show the task
+            # from its issue alone, as the board does. Nobody is confirmed as its holder,
+            # so the holder-only parts stay empty and every write still fails closed.
+            card = task.to_card().model_copy(update={
+                "status": "claimed" if "status:claimed" in task.labels else "open",
+                "selection": TaskSelectionPolicy.for_viewer(identity).guidance(task, identity),
+            })
+            return TaskDetail(
+                task=card,
+                acceptanceCriteria=list(task.acceptanceCriteria),
+                branch=branch,
+                brief=self.brief_for(task, identity),
+                viewerHoldsClaim=False,
+                copy=None,
+                canSendForReview=None,
+            )
         holder = (
             identity is not None
             and lease is not None

@@ -213,6 +213,27 @@ def test_board_lists_a_claimed_task_when_foreman_is_unreachable(
         tools.claim(USER, 82)
 
 
+def test_task_detail_reads_when_foreman_is_unreachable(
+    client: TestClient, auth_headers: AuthHeaders, live: Authority,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reads = svc.get_github_reads()
+    taken = issue(81, "status:claimed")
+    taken["labels"] = [label for label in taken["labels"] if label["name"] != "status:open"]
+    monkeypatch.setattr(reads, "governed_issues", lambda: [taken])
+    monkeypatch.setattr(reads, "governed_issue", lambda n: taken if n == 81 else None)
+    monkeypatch.delenv("FORGE_FOREMAN_URL")
+    for headers in ({}, auth_headers(USER.sub, USER.login)):
+        reply = client.get("/api/bridge/tasks/81", headers=headers)
+        assert reply.status_code == 200
+        body = reply.json()
+        assert body["task"]["status"] == "claimed"
+        assert body["task"].get("claimedBy") is None
+        assert body["viewerHoldsClaim"] is False
+        assert body.get("copy") is None and body.get("canSendForReview") is None
+    assert not live.calls
+
+
 def test_legacy_merged_claim_keeps_its_credit_and_history_without_write_access(
     live: Authority, clock: FakeClock,
 ) -> None:
