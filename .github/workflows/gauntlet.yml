@@ -50,7 +50,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read # gitleaks-action lists PR commits to scan (GitHub: x-accepted-github-permissions confirms this is the only scope that call needs)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7, SHA-pinned (semgrep: mutable-action-tag) — safe: unprivileged context, merge/queue ref
         with:
@@ -81,14 +80,33 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: tools/forge/check-lockfile-diff.sh "origin/$BASE_REF"
 
+      # The gitleaks CLI, not gitleaks-action: the action demands a
+      # GITLEAKS_LICENSE secret for any repo owned by an organization, and
+      # this one moved to multyverz on Dec 26, 2026, which failed every run at
+      # this step. Same scanner and same rules (.gitleaks.toml / .gitleaksignore
+      # are read from the checkout as before), a pinned release verified by
+      # its published SHA-256, and only contents:read.
       - name: Secret scan
-        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2, SHA-pinned
         env:
-          # gitleaks-action now hard-requires this even for read-only scanning
-          # (its own breaking-change announcement); contents:read above is
-          # still the only permission it gets — no pull-requests:write, so it
-          # cannot comment on the PR even if it wants to.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: 8.24.3
+          GITLEAKS_SHA256: 9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          MERGE_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
+          # The commits this run adds, as gitleaks-action scanned them.
+          if [ "$EVENT" = "pull_request" ]; then
+            range="origin/${BASE_REF}..HEAD"
+          else
+            range="${MERGE_BASE_SHA}..HEAD"
+          fi
+          "$RUNNER_TEMP/gitleaks" git --log-opts="$range" --redact --no-banner --exit-code 1 .
 
   tests:
     runs-on: ubuntu-latest
