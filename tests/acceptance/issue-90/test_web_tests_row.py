@@ -29,8 +29,15 @@ def web_row() -> str:
 
 
 def doc_files() -> list[str]:
-    root = Path(__file__).resolve().parents[2]
-    found = sorted(str(p.relative_to(root)) for p in (root / "docs").rglob("*.md"))
+    """Every Markdown file under docs/, README.md and CONTRIBUTING.md. Task specs under
+    docs/tasks/ quote the old claim on purpose, so they are left out."""
+    root = Path(__file__).resolve().parents[3]
+    found = sorted(
+        str(p.relative_to(root))
+        for p in (root / "docs").rglob("*.md")
+        if not p.relative_to(root).as_posix().startswith("docs/tasks/")
+    )
+    assert found, "docs/ has Markdown files to check"
     return [*found, *(d for d in DOCS if exists(d))]
 
 
